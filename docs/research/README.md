@@ -6,4 +6,4 @@ space is computed on the robot, by devices in the space, or by both. Written wit
 
 | Note | What it covers |
 |---|---|
-| (none yet) | The first note, on the state of the field and the design of the first comparison, is tracked in issue [#2](https://github.com/physical-edge-native/phot/issues/2) |
+| [2026-12-02-state-of-the-field-and-first-comparison.md](2026-12-02-state-of-the-field-and-first-comparison.md) | State of the field (perception computed on the robot, in the space, or both) and the design of the first comparison; filled in section by section under issue [#2](https://github.com/physical-edge-native/phot/issues/2) |

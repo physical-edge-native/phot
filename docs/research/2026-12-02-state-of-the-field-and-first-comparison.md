@@ -34,15 +34,59 @@ the link fails.
 - 2.2 Cooperative perception for vehicles: what is shared (raw sensor data, intermediate features, detected
   objects), its bandwidth and latency, and how robustness to delay, pose error and dropped messages is evaluated;
   existing datasets and simulators.
-- 2.3 Occupancy and distance-field maps from fixed sensors: occupancy grids, signed and Euclidean distance fields,
-  their incremental update, and how fixed sensors (cameras, depth and range sensors) build them; Dyne's room twin
-  as one instance.
+- 2.3 Occupancy and distance-field maps from fixed sensors: see 2.3 below.
 - 2.4 On-robot perception for navigation (arm a): typical pipelines (localization, mapping, obstacle detection
   and tracking) and how their compute, memory and GPU use are reported.
 - 2.5 Splitting perception between robot and space (arm c): offloading and edge-computing studies, and what is
   known about the trade-off between robot-side compute, bytes sent and latency.
 - 2.6 What existing work leaves out for phot's question (to be filled from 2.1 to 2.5), for example counting the
   devices in the space as a cost, or measuring behaviour when devices fail.
+
+### 2.3 Occupancy and distance-field maps, and building them from fixed sensors
+
+Written 2026-12-03 by an AI assistant (Claude Code). Sources were checked as stated in each bullet; only arXiv
+abstracts were read so far, not the full papers.
+
+**Representations.** A navigating robot usually needs one of two things from a map: whether a cell of space is
+occupied (an occupancy grid or tree), or how far a point is from the nearest obstacle (a distance field). Planners
+that optimise trajectories use the distance and its gradient, so a Euclidean signed distance field (ESDF) is the
+common target.
+
+- Voxblox [R1] builds an ESDF incrementally from a truncated signed distance field (TSDF). Its abstract states that
+  TSDFs smooth sensor noise over many observations, that they can be built faster than OctoMap occupancy trees, that
+  ESDFs built from them are more accurate than ESDFs from occupancy maps, and that the system runs in real time on a
+  single CPU core on board a micro aerial vehicle. *(abstract checked; no numbers in the abstract)*
+- FIESTA [R2] builds a global ESDF incrementally from an occupancy map, with separate update queues for inserted
+  and deleted obstacles and a breadth-first update that touches as few cells as possible; integrated on a
+  quadrotor. *(abstract checked; no numbers in the abstract)*
+- nvblox [R3] moves TSDF and ESDF computation to a GPU and reports "up to a 177x speed-up in surface
+  reconstruction, and up to a 31x improvement in distance field computation" over CPU methods; its motivation is
+  that dense maps are computed on board, on constrained hardware, where CPU systems limit resolution or scale.
+  *(abstract checked; baseline hardware not stated in the abstract)*
+- OctoMap (occupancy octree; Hornung et al., Autonomous Robots, 2013) is the usual occupancy baseline. *(not checked
+  in this run: the project page could not be reached from the session)*
+
+**What this means for phot.** These systems, as described in their abstracts, run on the robot (arm a): the robot
+integrates its own depth data and maintains the map. nvblox's motivation is direct evidence that map building is a
+place where robot-side GPU is spent, which is the cost phot asks about. They also give phot candidate
+representations to hand over in arm (b): a static ESDF or occupancy map of the room changes rarely and could be
+sent once, while moving obstacles change the map continuously and set the bytes and latency of a hand-over.
+Incremental update with insert and delete queues [R2] is the relevant mechanism for the moving part.
+
+**From fixed sensors.** Dyne's room twin [R4] is one instance of building the distance field in the space rather
+than on the robot: six microcontroller devices with 8×8-zone time-of-flight distance sensors each compute the
+signed distance field of their own patch of a 4.0 m × 2.6 m room and exchange only patch-edge values with their
+neighbours; the result is exported as USD and as MJCF for robot simulators. Dyne's own records estimate about
+25–36 s until 80 % of the final surface coverage (simulator steps times a measured per-step time on the
+microcontroller) and measure 1.3 s to export the room. *(checked in Dyne's repository, `README.md` and
+`docs-site/results/room-twin-cost.md`)* Two consequences for the comparison: this is a time to build a static map,
+not the latency for a moving obstacle, which Dyne does not yet report; and with eight-by-eight-zone sensors at
+fixed positions, small or fast obstacles and occluded regions may be missed, so arm (b)'s detection of moving
+obstacles needs its own sensor model in the design (section 3.4).
+
+**Not yet covered (next runs).** Occupancy or distance maps built specifically from cameras or depth sensors fixed
+in rooms, warehouses or at roadsides, and how often they are refreshed; this overlaps section 2.1 and will be
+written there with checked sources.
 
 ## 3. Design of the first comparison (to be built after 2027-02-21)
 
@@ -85,3 +129,13 @@ To be collected while writing sections 2 to 5.
 ## References
 
 To be added as sections are written. Each entry states whether it was checked.
+
+- [R1] H. Oleynikova, Z. Taylor, M. Fehr, J. Nieto, R. Siegwart. Voxblox: Incremental 3D Euclidean Signed
+  Distance Fields for On-Board MAV Planning. IROS 2017. arXiv:1611.03631. *(abstract checked 2026-12-03)*
+- [R2] L. Han, F. Gao, B. Zhou, S. Shen. FIESTA: Fast Incremental Euclidean Distance Fields for Online Motion
+  Planning of Aerial Robots. IROS 2019. arXiv:1903.02144. *(abstract checked 2026-12-03)*
+- [R3] A. Millane, H. Oleynikova, E. Wirbel, R. Steiner, V. Ramasamy, D. Tingdahl, R. Siegwart. nvblox:
+  GPU-Accelerated Incremental Signed Distance Field Mapping. ICRA 2024. arXiv:2311.00626. *(abstract checked
+  2026-12-03)*
+- [R4] Dyne, physical-edge-native/dyne: `README.md` and `docs-site/results/room-twin-cost.md` at the main branch of
+  2026-12-03. *(checked)*
