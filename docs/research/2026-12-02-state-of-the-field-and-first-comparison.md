@@ -40,9 +40,7 @@ the link fails.
 
 - 2.1 Infrastructure-assisted perception: sensors and computers fixed in the space (rooms, warehouses, roadside
   units) that compute the state of the space and hand it to robots or vehicles.
-- 2.2 Cooperative perception for vehicles: what is shared (raw sensor data, intermediate features, detected
-  objects), its bandwidth and latency, and how robustness to delay, pose error and dropped messages is evaluated;
-  existing datasets and simulators.
+- 2.2 Cooperative perception for vehicles: see 2.2 below.
 - 2.3 Occupancy and distance-field maps from fixed sensors: see 2.3 below.
 - 2.4 On-robot perception for navigation (arm a): typical pipelines (localization, mapping, obstacle detection
   and tracking) and how their compute, memory and GPU use are reported; perception split over several small
@@ -54,6 +52,48 @@ the link fails.
   how training data, training compute and model size are reported.
 - 2.7 What existing work leaves out for phot's question (to be filled from 2.1 to 2.6), for example counting the
   devices in the space as a cost, or measuring behaviour when devices fail.
+
+### 2.2 Cooperative perception for vehicles
+
+Written 2026-12-05 by an AI assistant (Claude Code). Only arXiv abstracts were read so far, not the full papers;
+numbers are given only where an abstract states them.
+
+**Why it matters for phot.** Vehicles that share what they perceive with each other (V2V) or with sensors on the
+roadside infrastructure (V2X, vehicle to everything) are the most studied case of a state computed partly outside
+the agent that acts on it. The field usually distinguishes what is shared: raw sensor data (*early fusion*),
+intermediate features of a neural network (*intermediate fusion*), or detected objects (*late fusion*). This maps
+onto phot's arms: late fusion from roadside sensors resembles arm (b) handing a computed state to the robot, and
+intermediate fusion resembles arm (c), where the receiver still runs part of the network.
+
+- V2VNet [R5] sends compressed feature-map activations between nearby vehicles for joint detection and motion
+  prediction, to see through occlusions and detect actors at long range; the abstract states that it meets
+  bandwidth requirements but gives no number. *(abstract checked)*
+- OPV2V [R6] is a simulated V2V dataset (CARLA plus a digital copy of a real town): over 70 scenes, 11,464 frames
+  and 232,913 annotated 3D vehicle boxes; it benchmarks 16 models across early, late and intermediate fusion and
+  reports that its attentive intermediate fusion works even at large compression rates. *(abstract checked)*
+- DAIR-V2X [R7] is a real-world dataset for vehicle-infrastructure cooperative 3D detection (71,254 LiDAR and
+  71,254 camera frames). Its abstract names the data transmission cost and the *temporal asynchrony* between
+  vehicle and infrastructure sensors as part of the task, and its baseline is a late-fusion method with time
+  compensation. *(abstract checked)*
+- Where2comm [R8] shares only spatially sparse, perceptually important regions chosen by a spatial confidence map,
+  and its abstract reports "more than 100,000×" lower communication volume (the baseline is not stated in the
+  abstract) and adaptation to varying bandwidth; evaluated on OPV2V, V2X-Sim, DAIR-V2X and a drone dataset.
+  *(abstract checked)*
+- V2X-ViT [R9] fuses vehicles and infrastructure with a vision transformer and claims, qualitatively, robustness
+  to asynchronous sharing, pose errors and heterogeneous agents, on a simulated dataset (CARLA, OpenCDA).
+  *(abstract checked)*
+
+**What phot can take from this.**
+
+1. The early/intermediate/late split is a ready vocabulary for what arm (b) and arm (c) hand over, and for
+   counting bytes (metric 5.4).
+2. Delay between the sensors in the space and the receiver (DAIR-V2X's temporal asynchrony) and pose error between
+   their frames are treated as first-class problems; phot's latency metric (5.3) and failure metric (5.6) should
+   include them, not only the network delay.
+3. In these abstracts, the reported costs are on the communication side (volume, bandwidth); none of them reports
+   the receiver's compute or GPU use, which is phot's main metric (5.2). Whether the full papers do is to be checked.
+4. These settings are outdoor driving at vehicle scale, with LiDAR and cameras on both sides. A room with small
+   fixed devices, as in Dyne, has much smaller sensors and compute in the space; results do not transfer directly.
 
 ### 2.3 Occupancy and distance-field maps, and building them from fixed sensors
 
@@ -173,3 +213,13 @@ To be added as sections are written. Each entry states whether it was checked.
   2026-12-03)*
 - [R4] Dyne, physical-edge-native/dyne: `README.md` and `docs-site/results/room-twin-cost.md` at the main branch of
   2026-12-03. *(checked)*
+- [R5] T.-H. Wang, S. Manivasagam, M. Liang, B. Yang, W. Zeng, J. Tu, R. Urtasun. V2VNet: Vehicle-to-Vehicle
+  Communication for Joint Perception and Prediction. ECCV 2020. arXiv:2008.07519. *(abstract checked 2026-12-05)*
+- [R6] R. Xu, H. Xiang, X. Xia, X. Han, J. Li, J. Ma. OPV2V: An Open Benchmark Dataset and Fusion Pipeline for
+  Perception with Vehicle-to-Vehicle Communication. ICRA 2022. arXiv:2109.07644. *(abstract checked 2026-12-05)*
+- [R7] H. Yu et al. DAIR-V2X: A Large-Scale Dataset for Vehicle-Infrastructure Cooperative 3D Object Detection.
+  CVPR 2022. arXiv:2204.05575. *(abstract checked 2026-12-05)*
+- [R8] Y. Hu, S. Fang, Z. Lei, Y. Zhong, S. Chen. Where2comm: Communication-Efficient Collaborative Perception via
+  Spatial Confidence Maps. NeurIPS 2022. arXiv:2209.12836. *(abstract checked 2026-12-05)*
+- [R9] R. Xu, H. Xiang, Z. Tu, X. Xia, M.-H. Yang, J. Ma. V2X-ViT: Vehicle-to-Everything Cooperative Perception
+  with Vision Transformer. ECCV 2022. arXiv:2203.10638. *(abstract checked 2026-12-05)*
