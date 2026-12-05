@@ -38,8 +38,7 @@ To be written. For each topic: representative systems and papers, what is comput
 much, reported latency, what is reported about the cost on the receiving side, and what happens when a sensor or
 the link fails.
 
-- 2.1 Infrastructure-assisted perception: sensors and computers fixed in the space (rooms, warehouses, roadside
-  units) that compute the state of the space and hand it to robots or vehicles.
+- 2.1 Infrastructure-assisted perception: see 2.1 below.
 - 2.2 Cooperative perception for vehicles: see 2.2 below.
 - 2.3 Occupancy and distance-field maps from fixed sensors: see 2.3 below.
 - 2.4 On-robot perception for navigation (arm a): typical pipelines (localization, mapping, obstacle detection
@@ -52,6 +51,60 @@ the link fails.
   how training data, training compute and model size are reported.
 - 2.7 What existing work leaves out for phot's question (to be filled from 2.1 to 2.6), for example counting the
   devices in the space as a cost, or measuring behaviour when devices fail.
+
+### 2.1 Infrastructure-assisted perception
+
+Written 2026-12-06 by an AI assistant (Claude Code). Found by web search; only arXiv abstracts were read, not the
+full papers. Numbers are given only where an abstract states them. Several of these works are recent preprints
+(2025–2026) and not yet peer reviewed, as far as their arXiv pages show.
+
+**Indoor robots (rooms, factories, warehouses).** Closest to phot's setting.
+
+- A review of infrastructure-based mobile robots for internal logistics [R10] proposes a reference architecture
+  that combines sensing in the infrastructure, on-premise cloud computing and on-board autonomy, and demonstrates it
+  in a heavy-vehicle factory. The abstract gives no numbers. *(abstract checked)*
+- Multiple robots in a real warehouse are driven from a CCTV network and edge compute alone [R11]: planning and
+  control work in image space over an uncalibrated graph of camera views, and the robots carry no task-specific
+  navigation hardware; validated with four robots and 30 cameras across six 27 m aisles. This is the extreme of
+  phot's arm (b): the robot's perception compute goes to zero and the cost moves entirely to the cameras and the edge
+  server. *(abstract checked)*
+- InfraVLA [R12] feeds views from fixed cameras into a vision-language-action navigation model, one token sequence
+  per external view. It reports success rates of 100 % on two tasks against 34.0 % and 73.6 % for a baseline without
+  the fixed cameras, and on a real quadruped 83.3 % against 29.2 % for an on-board-only baseline. This is an arm (c)
+  in which the robot still runs a large model and the fixed cameras add inputs; the abstract does not report the
+  robot-side compute. *(abstract checked; a statement about inference time growing with the number of camera views
+  appeared in a search summary and is not checked)*
+- vAccSOL [R13] moves the vision inference of a commercial quadruped to nearby edge hardware, deciding transparently
+  whether to run it locally or on the edge; across twelve models it reports up to 80 % lower robot-side power and up
+  to 24× higher vision frame rate. This is offloading of the robot's own sensor data, not sensing by the space: the
+  robot still sends its images. *(abstract checked)*
+
+**Roadside infrastructure for vehicles.** Larger scale, but the only works found so far that report latency from
+the infrastructure to the receiver.
+
+- MSight [R14] runs roadside cameras and lidars that detect, locate, track and predict vehicles and send the results
+  to connected vehicles; operated continuously at a two-lane roundabout. Its abstract claims lane-level accuracy with
+  "minimal latency" but gives no figure. *(abstract checked; latency figures seen in a search summary are not
+  checked)*
+- Cooperative Infrastructure Perception [R15] fuses the outputs of several infrastructure LiDARs and produces
+  perception outputs "within 100 ms using modest computing resources"; used with offloaded planning, it raises
+  throughput at intersections. *(abstract checked)*
+- CoInfra [R16] is a platform of 14 roadside sensor nodes on a commercial 5G network with delay-aware fusion; in
+  its conflict scenarios, cooperation with the infrastructure raises "critical-frame completeness" from 33–46 % with
+  the vehicle's own sensors to 86–100 %. *(abstract checked)*
+
+**What phot can take from this.**
+
+1. The range from [R11] (no navigation hardware on the robot) to [R12] (a large on-board model with extra views)
+   shows that "perception in the space" covers very different splits; phot's arms (b) and (c) need a precise
+   statement of what runs where, as section 3.5 proposes.
+2. The abstracts report task success, completeness and latency; none of them reports the number and cost of the
+   devices in the space against the robot-side compute saved, which is phot's question. [R13] reports robot-side
+   power, the closest proxy found so far.
+3. In [R11] the cameras are in a warehouse and in [R14]–[R16] the sensors are cameras and LiDARs on poles: far more
+   capable than Dyne's microcontroller devices with 8×8-zone distance sensors. phot's arm (b) should include both a
+   camera-class setting and a small-device setting, or say why only one.
+4. Behaviour when the infrastructure fails is not discussed in these abstracts; to be checked in the full papers.
 
 ### 2.2 Cooperative perception for vehicles
 
@@ -223,3 +276,18 @@ To be added as sections are written. Each entry states whether it was checked.
   Spatial Confidence Maps. NeurIPS 2022. arXiv:2209.12836. *(abstract checked 2026-12-05)*
 - [R9] R. Xu, H. Xiang, Z. Tu, X. Xia, M.-H. Yang, J. Ma. V2X-ViT: Vehicle-to-Everything Cooperative Perception
   with Vision Transformer. ECCV 2022. arXiv:2203.10638. *(abstract checked 2026-12-05)*
+- [R10] E. Brorsson et al. Infrastructure-based Autonomous Mobile Robots for Internal Logistics -- Challenges and
+  Future Perspectives. arXiv:2512.15215, 2025. *(abstract checked 2026-12-06)*
+- [R11] L. Robinson, B. Ramtoula, A. Izaaryene, P. Newman, D. De Martini. Multi-Robot Planning and Control from
+  CCTV Camera Networks in a Real Warehouse. arXiv:2606.06762, 2026. *(abstract checked 2026-12-06)*
+- [R12] L. Vierling, B. Ramtoula, L. Robinson, R. Clark, D. De Martini. InfraVLA: Extending Vision-Language-Action
+  Navigation with Infrastructure Cameras. arXiv:2609.33647, 2026 (submitted to ICRA 2027). *(abstract checked
+  2026-12-06)*
+- [R13] A. Zahir et al. vAccSOL: Efficient and Transparent AI Vision Offloading for Mobile Robots.
+  arXiv:2603.16685, 2026. *(abstract checked 2026-12-06)*
+- [R14] R. Zhang, D. Meng, S. Shen, Z. Zou, H. Li, H. X. Liu. MSight: An Edge-Cloud Infrastructure-based Perception
+  System for Connected Automated Vehicles. arXiv:2310.05290, 2023. *(abstract checked 2026-12-06)*
+- [R15] F. Ahmad, C. S. Shin, W. Pang, B. Leong, P. Ghosh, R. Govindan. Cooperative Infrastructure Perception.
+  arXiv:2207.08930, 2022. *(abstract checked 2026-12-06)*
+- [R16] M. Ning et al. CoInfra: A Large-Scale Cooperative Infrastructure Perception System and Dataset for
+  Vehicle-Infrastructure Cooperation in Adverse Weather. arXiv:2507.02245, 2025. *(abstract checked 2026-12-06)*
