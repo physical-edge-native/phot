@@ -41,9 +41,7 @@ the link fails.
 - 2.1 Infrastructure-assisted perception: see 2.1 below.
 - 2.2 Cooperative perception for vehicles: see 2.2 below.
 - 2.3 Occupancy and distance-field maps from fixed sensors: see 2.3 below.
-- 2.4 On-robot perception for navigation (arm a): typical pipelines (localization, mapping, obstacle detection
-  and tracking) and how their compute, memory and GPU use are reported; perception split over several small
-  on-board processors, and what is known about latency and accuracy as the number of processors changes.
+- 2.4 On-robot perception for navigation (arm a): see 2.4 below.
 - 2.5 Splitting perception between robot and space (arm c): offloading and edge-computing studies, and what is
   known about the trade-off between robot-side compute, bytes sent and latency.
 - 2.6 Learned perception versus classical maps with a learned correction (for G2-S): end-to-end learned
@@ -194,6 +192,55 @@ obstacles needs its own sensor model in the design (section 3.4).
 in rooms, warehouses or at roadsides, and how often they are refreshed; this overlaps section 2.1 and will be
 written there with checked sources.
 
+### 2.4 On-robot perception and what it costs
+
+Written 2026-12-07 by an AI assistant (Claude Code). Found by web search; only arXiv abstracts were read, not the
+full papers. Numbers are given only where an abstract states them; they come from different tasks, datasets and
+hardware and are not comparable with each other.
+
+**Mapping and localisation on small computers.** These report the robot-side cost that phot's arm (a) carries.
+
+- On a Raspberry Pi 5 with RGB-D input [R17], RTAB-Map's front end takes 38–74 ms per frame and its full pipeline
+  150–462 ms, against 13–45 ms and 26–62 ms for ORB-SLAM3, on six TUM RGB-D sequences at three resolutions; timing
+  repeats within 1–5 % but trajectory error varies by up to 27 % between identical runs. *(abstract checked)*
+- A survey of semantic SLAM on embedded systems [R18], focused on an NVIDIA Jetson AGX Orin, reports that
+  Gaussian-splatting SLAM needs more than 16 GB of memory, draws more than 15 W and is far from real time, and that
+  semantic geometric SLAM is the most practical balance today. *(abstract checked)*
+
+**Learned obstacle avoidance on a microcontroller.** The smallest end of arm (a).
+
+- A 27 g nano-quadrotor runs a deep CNN for visual navigation on a GAP8 multi-core microcontroller at up to 18 Hz,
+  flying up to 1.5 m/s without collisions [R19]. *(abstract checked)*
+- Tiny-PULP-Dronets [R20] cut that network to 50× fewer parameters and 27× fewer multiply-accumulates "with similar
+  flight performance". *(abstract checked)*
+- When the same navigation network shares the GAP8 with an object detector [R21], it runs at 1.6 frames/s; the
+  abstract reports obstacle avoidance succeeding with a probability of about 40 % for that setup and a mission
+  success of 20–80 % in cluttered environments once other sensors are added. *(abstract checked)* This is a direct
+  example of what phot's arm (a) risks: perception tasks on the robot compete for the same small processor.
+
+**Splitting on-board perception over several small boards** (for G1-S's robot-side split, section 3.8).
+
+- Split CNN inference across up to 8 networked microcontrollers [R22] partitions MobileNetV2 within layers to
+  lower the peak RAM per microcontroller "while maintaining the practical end-to-end inference latency"; the
+  abstract gives no latency or RAM figures. *(abstract checked)*
+- Split learning across ESP32-S3 boards [R23] (the abstract speaks of split learning; whether the reported round
+  trip includes training or only inference is to be checked in the paper) compares UDP, TCP, ESP-NOW and BLE between boards, with ESP-NOW best
+  at a 3.6 s round trip (for MobileNet-V2 and ResNet50; the abstract does not say how latency changes with the
+  number of boards). *(abstract checked)*
+
+**What phot can take from this.**
+
+1. Robot-side cost is reported as per-frame time, frame rate, memory and power, on named boards. phot's metric 5.2
+   should use the same quantities, on named boards, and add a GPU-side lower bound only where a GPU is assumed.
+2. Run-to-run variation can be large even when timing is stable ([R17]: up to 27 % in trajectory error), so pass
+   conditions (section 6) need several seeds and a stated spread.
+3. The microcontroller results show that obstacle avoidance alone fits on a very small processor, and that adding
+   tasks lowers its rate sharply. Arm (a) should be posed at more than one robot size.
+4. For splitting perception over boards on the robot, the abstracts found so far report memory per board and
+   communication time between boards, not latency and accuracy against the number of boards, which is what 3.8
+   asks. The latency figure in [R23] (seconds, over a radio link) is far from a control period; boards in one robot
+   head would use a wired bus, which needs its own source.
+
 ## 3. Design of the first comparison, G1-S (to be built after 2027-02-21)
 
 To be written. Proposal to work out:
@@ -291,3 +338,18 @@ To be added as sections are written. Each entry states whether it was checked.
   arXiv:2207.08930, 2022. *(abstract checked 2026-12-06)*
 - [R16] M. Ning et al. CoInfra: A Large-Scale Cooperative Infrastructure Perception System and Dataset for
   Vehicle-Infrastructure Cooperation in Adverse Weather. arXiv:2507.02245, 2025. *(abstract checked 2026-12-06)*
+- [R17] H. Patil, J. Joshi, R. Saluja, G. Ramakrishnan. RGB-D SLAM on the Edge: Benchmarking and Profiling RTAB-Map
+  and ORB-SLAM3 on the Raspberry Pi 5. arXiv:2611.16472, 2026. *(abstract checked 2026-12-07)*
+- [R18] C. Galagain, M. Poreba, F. Goulette. Is Semantic SLAM Ready for Embedded Systems? A Comparative Survey.
+  Robotics and Autonomous Systems (accepted). arXiv:2505.12384. *(abstract checked 2026-12-07)*
+- [R19] D. Palossi, F. Conti, L. Benini. An Open Source and Open Hardware Deep Learning-powered Visual Navigation
+  Engine for Autonomous Nano-UAVs. DCOSS 2019. arXiv:1905.04166. *(abstract checked 2026-12-07)*
+- [R20] L. Lamberti et al. Tiny-PULP-Dronets: Squeezing Neural Networks for Faster and Lighter Inference on
+  Multi-Tasking Autonomous Nano-Drones. AICAS 2022 (as stated on the arXiv page). arXiv:2407.02405. *(abstract
+  checked 2026-12-07)*
+- [R21] M. Pourjabar et al. Multi-sensory Anti-collision Design for Autonomous Nano-swarm Exploration.
+  arXiv:2312.13086, 2023. *(abstract checked 2026-12-07)*
+- [R22] J. Lu, S. Suresh, H. Liu, Q. Hong, Q. Wang. Split CNN Inference on Networked Microcontrollers. IEEE WoWMoM
+  2026. arXiv:2605.09357. *(abstract checked 2026-12-07)*
+- [R23] Z. Jenhani, M. Bensalem, J. Dizdarević, A. Jukan. Optimizing Split Learning Latency in TinyML-Based IoT
+  Systems. arXiv:2507.16594, 2025. *(abstract checked 2026-12-07)*
