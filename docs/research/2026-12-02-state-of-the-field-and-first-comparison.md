@@ -44,9 +44,7 @@ the link fails.
 - 2.4 On-robot perception for navigation (arm a): see 2.4 below.
 - 2.5 Splitting perception between robot and space (arm c): offloading and edge-computing studies, and what is
   known about the trade-off between robot-side compute, bytes sent and latency.
-- 2.6 Learned perception versus classical maps with a learned correction (for G2-S): end-to-end learned
-  navigation from sensor input, learned corrections or residuals on top of occupancy or distance-field maps, and
-  how training data, training compute and model size are reported.
+- 2.6 Learned perception versus classical maps with a learned correction (for G2-S): see 2.6 below.
 - 2.7 What existing work leaves out for phot's question (to be filled from 2.1 to 2.6), for example counting the
   devices in the space as a cost, or measuring behaviour when devices fail.
 
@@ -241,6 +239,59 @@ hardware and are not comparable with each other.
    asks. The latency figure in [R23] (seconds, over a radio link) is far from a control period; boards in one robot
    head would use a wired bus, which needs its own source.
 
+### 2.6 Learned navigation versus classical maps with learned parts (for G2-S)
+
+Written 2026-12-08 by an AI assistant (Claude Code). Found by web search; only arXiv abstracts were read, not the
+full papers. Section 2.5 is still an outline.
+
+**Head-to-head comparisons.** Most comparisons found so far are between whole navigation systems (perception,
+mapping and planning together), not between perception models alone.
+
+- On a real robot in six homes [R24], modular systems (a classical pipeline with learned semantic sensing and
+  exploration) reached a 90 % success rate, while an end-to-end policy dropped from 77 % in simulation to 23 % in
+  the real world, which the abstract attributes to the gap between simulated and real images. *(abstract checked)*
+- In two virtual-environment benchmarks [R25], hand-built classical agents outperformed the learning-based agents of
+  the time; the learned agents avoided collisions and managed memory worse but handled ambiguity and noise better.
+  *(abstract checked; no numbers in the abstract)*
+- A modular system that builds an episodic semantic map [R26] outperformed both end-to-end and map-based baselines
+  and won the CVPR 2020 Habitat object-goal challenge; its abstract says end-to-end methods are ineffective at
+  exploration and long-term planning. *(abstract checked)*
+
+**Training cost of the all-learned side.** For G2-S's metrics (training data, training compute, model size), the
+abstracts found give little.
+
+- For map-less end-to-end navigation [R27], pre-training on expert demonstrations reduced the training time to
+  reach at least the same performance as plain reinforcement learning "by a factor of 5". *(abstract checked)* This
+  is a reminder that the training cost of the all-learned arm depends strongly on how it is trained, which G2-S
+  must fix in advance.
+- None of [R24]–[R27] states model size or training data in its abstract. *(to be checked in the full papers)*
+
+**Combining classical and learned parts.** What G2-S's second arm (a classical map with a small learned
+correction) could look like.
+
+- A high-level policy switches between a classical planner on a SLAM map and a neural planner [R28], trained fully
+  in simulation and tested on a real LoCoBot robot. *(abstract checked)*
+- A meta-reasoning rule switches between a classical velocity-space local planner and a reinforcement-learned one
+  depending on the surroundings [R29], improving navigation time by 26 % on a live robot over each planner alone.
+  *(abstract checked)*
+- A search summary also pointed to work in which a learned module adds a correction command to a classical local
+  planner's output; this was seen only in a survey's summary and is *not checked*.
+
+**What phot can take from this.**
+
+1. The published head-to-head results compare whole navigation systems on semantic tasks (finding objects), not
+   the perception part on a collision-avoidance task. G2-S, as phot's question frames it, compares perception
+   models with the planner held fixed; this does not seem to be what the abstracts found report, and needs to be
+   confirmed in the full papers.
+2. The works found combine learned and classical parts mostly by *switching* between them or by adding learned
+   modules (semantics, exploration) to a classical pipeline; a learned *correction* of a classical map, as in G2-S's
+   second arm, is not yet backed by a checked source.
+3. The reported gap between simulation and the real world for end-to-end policies ([R24]) matters for phot, whose
+   first comparison is in simulation: G2-S's result in simulation alone would not show this gap, and the note should
+   say so when the design is written.
+4. G2-S has to fix how the all-learned arm is trained (reinforcement, imitation, or both; [R27]), because training
+   cost, one of its main metrics, depends on it.
+
 ## 3. Design of the first comparison, G1-S (to be built after 2027-02-21)
 
 To be written. Proposal to work out:
@@ -353,3 +404,16 @@ To be added as sections are written. Each entry states whether it was checked.
   2026. arXiv:2605.09357. *(abstract checked 2026-12-07)*
 - [R23] Z. Jenhani, M. Bensalem, J. Dizdarević, A. Jukan. Optimizing Split Learning Latency in TinyML-Based IoT
   Systems. arXiv:2507.16594, 2025. *(abstract checked 2026-12-07)*
+- [R24] T. Gervet, S. Chintala, D. Batra, J. Malik, D. S. Chaplot. Navigating to Objects in the Real World.
+  arXiv:2212.00922, 2022 (submitted to Science Robotics, as stated on the arXiv page). *(abstract checked 2026-12-08)*
+- [R25] N. Kojima, J. Deng. To Learn or Not to Learn: Analyzing the Role of Learning for Navigation in Virtual
+  Environments. arXiv:1907.11770, 2019. *(abstract checked 2026-12-08)*
+- [R26] D. S. Chaplot, D. Gandhi, A. Gupta, R. Salakhutdinov. Object Goal Navigation using Goal-Oriented Semantic
+  Exploration. arXiv:2007.00643, 2020. *(abstract checked 2026-12-08)*
+- [R27] M. Pfeiffer et al. Reinforced Imitation: Sample Efficient Deep Reinforcement Learning for Map-less
+  Navigation by Leveraging Prior Demonstrations. arXiv:1805.07095, 2018 (submitted to IEEE Robotics and Automation
+  Letters, as stated on the arXiv page). *(abstract checked 2026-12-08)*
+- [R28] S. Dey, A. Sadek, G. Monaci, B. Chidlovskii, C. Wolf. Learning whom to trust in navigation: dynamically
+  switching between classical and neural planning. IROS 2023. arXiv:2307.16710. *(abstract checked 2026-12-08)*
+- [R29] V. D. Sharma, J. Lee, M. Andrews, I. Hadžić. Hybrid Classical/RL Local Planner for Ground Robot Navigation.
+  arXiv:2410.03066, 2024. *(abstract checked 2026-12-08)*
