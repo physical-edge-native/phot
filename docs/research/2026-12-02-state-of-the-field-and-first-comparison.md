@@ -42,8 +42,7 @@ the link fails.
 - 2.2 Cooperative perception for vehicles: see 2.2 below.
 - 2.3 Occupancy and distance-field maps from fixed sensors: see 2.3 below.
 - 2.4 On-robot perception for navigation (arm a): see 2.4 below.
-- 2.5 Splitting perception between robot and space (arm c): offloading and edge-computing studies, and what is
-  known about the trade-off between robot-side compute, bytes sent and latency.
+- 2.5 Splitting perception between robot and space (arm c): see 2.5 below.
 - 2.6 Learned perception versus classical maps with a learned correction (for G2-S): see 2.6 below.
 - 2.7 What existing work leaves out for phot's question (to be filled from 2.1 to 2.6), for example counting the
   devices in the space as a cost, or measuring behaviour when devices fail.
@@ -239,10 +238,56 @@ hardware and are not comparable with each other.
    asks. The latency figure in [R23] (seconds, over a radio link) is far from a control period; boards in one robot
    head would use a wired bus, which needs its own source.
 
+### 2.5 Splitting perception between robot and space
+
+Written 2026-12-09 by an AI assistant (Claude Code). Found by web search; only arXiv abstracts were read, not the
+full papers. None of the abstracts below gives latency, bandwidth or accuracy numbers, so this section reports
+their findings only qualitatively.
+
+**General picture.** In the literature on running neural networks on a device and a nearby server, *split
+computing* runs the first part of a network (the *head*) on the device and the rest (the *tail*) on an edge server,
+sending intermediate features instead of raw data.
+
+- A survey of split computing and early exiting [R30] states the motivation (continuous on-device inference drains
+  batteries; offloading suffers delays from the channel, the network and server load) and that splitting "may reduce
+  bandwidth usage as well as energy consumption". *(abstract checked)*
+- A survey of network partitioning over cloud, edge and end devices [R31] classifies the methods along five
+  dimensions: where parts are deployed, how finely the network is split, constraints, objectives and the algorithm
+  that chooses the split. *(abstract checked)* This classification is a candidate frame for describing phot's
+  arm (c) precisely (section 3.5).
+
+**Measured on robots and drones.**
+
+- A measurement study of mobile manipulation [R32] compares on-board, edge and cloud GPUs: the full workload does
+  not fit on smaller on-board GPUs, larger on-board GPUs drain the battery "several hours faster", offloading eases
+  both but its added network latency lowers task accuracy, and bandwidth makes naive cloud offloading impractical.
+  *(abstract checked)*
+- On a drone running a small vision-language model [R33], fully on-board, cloud and split deployments were compared
+  across image resolutions and network conditions; "no deployment strategy is universally optimal". *(abstract
+  checked)*
+- On a Raspberry Pi testbed with a camera-to-manipulator pipeline [R34], static offloading to the edge lowered the
+  robot's CPU load but increased tail latency and deadline misses; a controller that moved the task between robot
+  and edge from measured latency and load lowered both. *(abstract checked)*
+- A marker-detection network for SLAM split between a robot and an edge server over a real 5G testbed [R35] reports
+  the trade-off between communication and computation across split points. *(abstract checked)*
+
+**What phot can take from this.**
+
+1. These works confirm phot's premise that the split moves cost between robot-side compute, bytes sent and latency,
+   and they agree that no single split is best in all conditions. The best split depending on network conditions
+   ([R33], [R34]) means arm (c) should be evaluated over a range of link qualities, not one.
+2. Their setting differs from phot's arm (b): here the robot's *own* sensor data is processed partly elsewhere, while
+   in arm (b) the space has its own sensors and computes a state the robot never sensed. Both are part of arm (c),
+   and the design should name which kind of split it uses.
+3. Tail latency and deadline misses ([R34]) matter more for collision avoidance than mean latency; metric 5.3 should
+   report a high percentile, not only the mean.
+4. Battery life ([R32]) is a robot-side cost not yet in phot's metrics; whether to add energy to 5.2 is an open
+   question for the design.
+
 ### 2.6 Learned navigation versus classical maps with learned parts (for G2-S)
 
 Written 2026-12-08 by an AI assistant (Claude Code). Found by web search; only arXiv abstracts were read, not the
-full papers. Section 2.5 is still an outline.
+full papers.
 
 **Head-to-head comparisons.** Most comparisons found so far are between whole navigation systems (perception,
 mapping and planning together), not between perception models alone.
@@ -417,3 +462,17 @@ To be added as sections are written. Each entry states whether it was checked.
   switching between classical and neural planning. IROS 2023. arXiv:2307.16710. *(abstract checked 2026-12-08)*
 - [R29] V. D. Sharma, J. Lee, M. Andrews, I. Hadžić. Hybrid Classical/RL Local Planner for Ground Robot Navigation.
   arXiv:2410.03066, 2024. *(abstract checked 2026-12-08)*
+- [R30] Y. Matsubara, M. Levorato, F. Restuccia. Split Computing and Early Exiting for Deep Learning Applications:
+  Survey and Research Challenges. ACM Computing Surveys 55(5), 2022. arXiv:2103.04505. *(abstract checked
+  2026-12-09)*
+- [R31] D. Xu, X. He, T. Su, Z. Wang. A Survey on Deep Neural Network Partition over Cloud, Edge and End Devices.
+  arXiv:2304.10020, 2023. *(abstract checked 2026-12-09)*
+- [R32] S. Pohland et al. Offload or Overload: A Platform Measurement Study of Mobile Robotic Manipulation
+  Workloads. arXiv:2603.18284, 2026. *(abstract checked 2026-12-09)*
+- [R33] Z. Azimi, R. Farahani, S. Dustdar, C. Timmerer. Cloud, Edge, or Split? Profiling Onboard and Split
+  Vision-Language Model Deployment for Drone AI. iEdge 2026. arXiv:2609.25415. *(abstract checked 2026-12-09)*
+- [R34] T. Tran, J. Kua, T. Hoang, M. Tran, H. Lyu, J. Jin. Edge-Based QoS-Aware Adaptive Task Placement: A
+  Closed-Loop Control in Multi-Robot Systems. IEEE INDIN 2026. arXiv:2606.00552. *(abstract checked 2026-12-09)*
+- [R35] B. Radovanovic, V. Ninkovic, K. Vidojevic, B. Bajic Papuga, D. Vukobratovic. A Semantic Communication
+  Approach to Fiducial Marker Processing in 5G-Enabled Edge SLAM. IEEE CSCN 2026. arXiv:2608.09620. *(abstract
+  checked 2026-12-09)*
