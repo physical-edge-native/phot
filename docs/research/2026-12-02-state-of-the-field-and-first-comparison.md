@@ -1,7 +1,7 @@
 # State of the field, and the design of the first comparison
 
 Date: 2026-12-02. Issue: [#2](https://github.com/physical-edge-native/phot/issues/2). Written by an AI assistant
-(Claude Code). **Status: outline only.** Scheduled runs fill in one section at a time, each as a pull request
+(Claude Code). **Status: section 2 drafted from abstracts (full papers not yet read); sections 3 to 7 are an outline.** Scheduled runs fill in one section at a time, each as a pull request
 linked to issue #2. Sources are cited only as far as they were checked; anything taken from an abstract or a
 secondary source is marked *(not checked)*.
 
@@ -44,8 +44,7 @@ the link fails.
 - 2.4 On-robot perception for navigation (arm a): see 2.4 below.
 - 2.5 Splitting perception between robot and space (arm c): see 2.5 below.
 - 2.6 Learned perception versus classical maps with a learned correction (for G2-S): see 2.6 below.
-- 2.7 What existing work leaves out for phot's question (to be filled from 2.1 to 2.6), for example counting the
-  devices in the space as a cost, or measuring behaviour when devices fail.
+- 2.7 What existing work leaves out for phot's question: see 2.7 below.
 
 ### 2.1 Infrastructure-assisted perception
 
@@ -336,6 +335,28 @@ correction) could look like.
    say so when the design is written.
 4. G2-S has to fix how the all-learned arm is trained (reinforcement, imitation, or both; [R27]), because training
    cost, one of its main metrics, depends on it.
+
+### 2.7 What existing work leaves out for phot's question
+
+Written 2026-12-10 by an AI assistant (Claude Code). A synthesis of sections 2.1 to 2.6 only; no new sources. Like
+those sections, it rests on abstracts, not full papers, so each gap below means "not found in the abstracts read so
+far" and should be checked against the full papers before the design relies on it.
+
+| Gap | Where it shows | What phot would add | Section |
+|---|---|---|---|
+| The cost of the devices in the space is not set against the robot-side compute saved | 2.1 reports success, completeness and latency; 2.2 reports communication volume; none reports the number and cost of fixed devices next to the robot's compute | Report both on one table, per arm (metrics 5.2 and 5.5 together) | 2.1, 2.2 |
+| The receiver's compute is rarely reported | Cooperative perception (2.2) and infrastructure perception (2.1) report bytes and latency, not what the receiving robot or vehicle computes; offloading studies (2.5) report on-board load and power for the robot's own data | Measure robot-side operations, memory and a GPU-side lower bound in every arm | 2.1, 2.2, 2.5 |
+| Failure of the devices in the space | Not discussed in the infrastructure abstracts (2.1); 2.2 treats delay, asynchrony and pose error, not devices dropping out | Remove devices and cut the link during runs; report success, collisions and fallback (metric 5.6) | 2.1, 2.2 |
+| Latency for a moving obstacle, end to end | Infrastructure works report processing or perception latency (2.1); Dyne reports time to build a static room map (2.3); tail latency matters (2.5) | Time from an obstacle's move to the robot's knowledge of it, with a high percentile (metric 5.3) | 2.1, 2.3, 2.5 |
+| Small devices in the space | The space-side sensors found are cameras and LiDARs on poles or in warehouses (2.1, 2.2); Dyne's microcontroller devices are a much smaller class (2.3) | Pose arm (b) with both a camera-class and a small-device setting, or say why one | 2.1, 2.3 |
+| Splitting perception over several boards on the robot | Split inference on microcontrollers reports memory per board and radio round-trips (2.4), not latency and accuracy against the number of boards on one robot | Section 3.8: latency and accuracy as the number of boards changes, over a wired bus | 2.4 |
+| The perception part alone, with the planner fixed | Learned-versus-classical comparisons are between whole navigation systems, often on semantic tasks (2.6) | G2-S compares perception models with the same planner and task | 2.6 |
+| A learned correction of a classical map | Combinations found switch between learned and classical planners or add learned modules (2.6) | G2-S's second arm, once a checked source or a clear definition supports it | 2.6 |
+| Comparisons at equal task success | Works report different success rates at different costs; none found holds success equal and compares cost | Tune each arm to the same target success and compare costs (section 3.6) | all |
+
+**Caveats.** The gaps are in what was found and read, not proven absences. Several works are recent preprints. A
+gap is also not a claim that filling it will favour any arm; phot reports where computing in the space is worse as
+well as where it is better.
 
 ## 3. Design of the first comparison, G1-S (to be built after 2027-02-21)
 
