@@ -388,7 +388,8 @@ nearby physical fields**. The robot's control is **not** compared: it moves alon
 - **Room:** the furnished room of Dyne's room tutorial: 3.6 m × 2.7 m, walls, a desk, a bed and a bookshelf, defined by
   a scene file in Dyne (`crates/dyne-sim2d/scenes/room6.txt`). The scene file is the ground truth for the shape.
 - **Devices in the space (as in the tutorial):** nine devices, each with six distance sensors in different directions
-  and one thermometer, plus three thermometers on the walls. Inertial measurement units (IMUs) in the space are
+  and one thermometer, plus three thermometers on the walls. In this comparison the devices' distance sensors are
+  modelled as planar range scanners, the same kind as the robot's (3.3). Inertial measurement units (IMUs) in the space are
   listed in the decision as a possible sensor; where they are useful (for example on movable furniture, to detect
   that it moved) is an open question (3.9).
 - **Fields:** the tutorial's made-up temperature field (a heater on one wall, a window on another) is the ground truth
@@ -404,9 +405,12 @@ nearby physical fields**. The robot's control is **not** compared: it moves alon
 
 - A circular base moving along a **fixed path** through the free space at a fixed speed (several paths, chosen
   before measuring), so that what it needs to know is the same in every set-up.
-- **Its sensors for S1 and S3:** a depth camera and a planar range scanner, ray-cast in the plane, with range, field of
-  view, resolution, rate and noise as stated parameters, and an IMU for its own motion. The sensor set is an open
-  question (3.9), because it sets what S1 computes.
+- **Same kinds of sensors in every set-up** (the maintainer's decision on vision of 2026-12-11, relayed by the
+  coordinating agent in issue #2; pena-meta PR #60): the robot and the devices in the space carry planar range
+  scanners (ray-cast in the plane), thermometers and IMUs, with range, field of view, resolution, rate and noise as
+  stated parameters. No set-up uses a depth camera or other camera.
+- **Not a claim:** leaving cameras out of this first comparison is a choice for this comparison only. PENA may use
+  cameras; a comparison with cameras in every set-up can follow as a separate comparison.
 
 ### 3.4 Measures (as in the decision; definitions follow gal's)
 
@@ -457,7 +461,7 @@ and a robot in one network (use e), which joins only after prediction, perceptio
 | # | Question | Recommendation | Who decides |
 |---|---|---|---|
 | Q1 | Moving obstacles in the first comparison | one or two seeded moving discs, plus one moved-furniture scenario | coordinator |
-| Q2 | The robot's sensors | depth camera and planar range scanner, ray-cast in the plane, with an IMU | coordinator |
+| Q2 | The robot's sensors | **decided 2026-12-11:** the same kinds of sensors in every set-up (planar range scanners, thermometers, IMUs); no cameras in this comparison | maintainer (decided) |
 | Q3 | Where IMUs in the space are used | on movable furniture, to detect that it moved | coordinator |
 | Q4 | Using Dyne's simulator and solvers at a pinned commit | yes, pinned and recorded; a new pinned commit is a pena-meta change, so proposed there first | coordinator (pena-meta proposal) |
 | Q5 | Prices of sensors and computers | proposed with sources in the design record | maintainer |
