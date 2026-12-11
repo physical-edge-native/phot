@@ -1,7 +1,7 @@
 # State of the field, and the design of the first comparison
 
 Date: 2026-12-02. Issue: [#2](https://github.com/physical-edge-native/phot/issues/2). Written by an AI assistant
-(Claude Code). **Status: section 2 drafted from abstracts (full papers not yet read); sections 3 to 7 are an outline.** Scheduled runs fill in one section at a time, each as a pull request
+(Claude Code). **Status: section 2 drafted from abstracts (full papers not yet read); section 3 drafted as a proposal for the first effect study, with open questions (3.9); sections 4 to 7 are an outline.** Scheduled runs fill in one section at a time, each as a pull request
 linked to issue #2. Sources are cited only as far as they were checked; anything taken from an abstract or a
 secondary source is marked *(not checked)*.
 
@@ -358,27 +358,119 @@ far" and should be checked against the full papers before the design relies on i
 gap is also not a claim that filling it will favour any arm; phot reports where computing in the space is worse as
 well as where it is better.
 
-## 3. Design of the first comparison, G1-S (to be built after 2027-02-21)
+## 3. Design of the first comparison, G1-S (an effect study in simulation)
 
-To be written. Proposal to work out:
+Written 2026-12-11 by an AI assistant (Claude Code). **A proposal, not a decision.** It follows the maintainer's
+decisions of 2026-12-11 (pena-meta `decisions/2026-12-11-dyne-as-partitioning-library.md` and
+`decisions/2026-12-11-effect-studies-first-comparisons.md`): phot runs its effect study in simulation now, CPU only,
+with no hardware and no new equipment, and has **one first comparison**, with results due by the end of January
+2027. Those decisions replace the earlier rule of research and design only until 2027-02-21, and replace the
+navigation task of the previous draft of this section (whose choices D1–D5 the coordinator answered on 2026-12-10 in
+issue #2; the answers that still apply are kept below). Hypotheses and pass conditions are written in a separate
+design record, following gal's shared definitions (expected by about the end of December), before anything is
+measured. Facts about the room are from Dyne's `docs/en/tutorial-room.md` (checked 2026-12-11).
 
-- 3.1 Task: navigation and obstacle avoidance from a start to a goal in simulated rooms.
-- 3.2 Rooms: built from Dyne's room exports (USD, MJCF; Z up, metres, per the environment export contract in
-  pena-meta `contracts.md`), several sizes and layouts; moving obstacles (people-like and object-like) with seeded
-  trajectories.
-- 3.3 Robot: a simple mobile base in simulation; its on-board sensors for arm (a).
-- 3.4 Devices in the space for arm (b): number, placement and sensor kind, chosen so that their cost can be
-  counted; what they hand to the robot (map, occupancy, obstacles, robot position) and at what rate.
-- 3.5 Arm (c): which parts are computed on the robot and which in the space.
-- 3.6 Fairness: same rooms, obstacle trajectories, seeds and planner for all arms; arms compared at the same task
-  success (how "the same" is set, for example by tuning each arm to a target success rate, to be decided).
-- 3.7 Simulator and CPU-only small version for CI; deterministic with the same seed on the same machine.
-- 3.8 How the robot-side perception is split (within arms a and c): one board in the head; several boards in the
-  head exchanging values with their neighbours; boards elsewhere on the body taking part, only if the control
-  period is not disturbed. For each: the number of boards needed, and latency and accuracy as the number changes.
-  A quadruped's head drawn to hold up to three small boards (erg) is one concrete case to check against.
+### 3.1 What is compared
+
+Three set-ups estimate the same thing for the same robot in the same room:
+
+| Set-up | Who senses | Who computes | Variants |
+|---|---|---|---|
+| S1 robot alone | the robot's own sensors | the robot | S1a on a GPU inside the robot; S1b the robot sends its data to the cloud |
+| S2 space alone | devices in the space | the devices in the space | — |
+| S3 shared | the robot and the devices | the robot and the devices, in one network | how the work is split (3.6) |
+
+What is estimated is the state around the robot that it needs to move: **obstacle positions, the room's shape, and
+nearby physical fields**. The robot's control is **not** compared: it moves along a fixed path.
+
+### 3.2 Room and ground truth
+
+- **Room:** the furnished room of Dyne's room tutorial: 3.6 m × 2.7 m, walls, a desk, a bed and a bookshelf, defined by
+  a scene file in Dyne (`crates/dyne-sim2d/scenes/room6.txt`). The scene file is the ground truth for the shape.
+- **Devices in the space (as in the tutorial):** nine devices, each with six distance sensors in different directions
+  and one thermometer, plus three thermometers on the walls. In this comparison the devices' distance sensors are
+  modelled as planar range scanners, the same kind as the robot's (3.3). Inertial measurement units (IMUs) in the space are
+  listed in the decision as a possible sensor; where they are useful (for example on movable furniture, to detect
+  that it moved) is an open question (3.9).
+- **Fields:** the tutorial's made-up temperature field (a heater on one wall, a window on another) is the ground truth
+  for "nearby physical fields". phot estimates fields only as part of what the robot needs; comparing architectures
+  for field prediction stays with stokes.
+- **Moving obstacles:** the tutorial room is static. Proposed: add one or two seeded moving obstacles (discs with a
+  person-like size and speed), and one scenario where a piece of furniture is moved, so that "obstacle positions"
+  include things that change (open question, 3.9).
+- **Version:** the room and any Dyne solvers are used at a stated dyne commit (coordinator's condition of
+  2026-12-10). A change phot needs in Dyne is a dyne issue, not a change made in phot.
+
+### 3.3 The robot
+
+- A circular base moving along a **fixed path** through the free space at a fixed speed (several paths, chosen
+  before measuring), so that what it needs to know is the same in every set-up.
+- **Same kinds of sensors in every set-up** (the maintainer's decision on vision of 2026-12-11, relayed by the
+  coordinating agent in issue #2; pena-meta PR #60): the robot and the devices in the space carry planar range
+  scanners (ray-cast in the plane), thermometers and IMUs, with range, field of view, resolution, rate and noise as
+  stated parameters. No set-up uses a depth camera or other camera.
+- **Not a claim:** leaving cameras out of this first comparison is a choice for this comparison only. PENA may use
+  cameras; a comparison with cameras in every set-up can follow as a separate comparison.
+
+### 3.4 Measures (as in the decision; definitions follow gal's)
+
+| Measure | Meaning here |
+|---|---|
+| Accuracy of the estimate | errors of obstacle positions, of the room's shape near the robot (for example the signed distance at points around the robot) and of the field near the robot, against the ground truth |
+| Data sent | bytes per step: robot to cloud (S1b), devices to the robot (S2), and in both directions (S3) |
+| Computation on each device | operations and memory on the robot, on each device in the space and in the cloud; for a GPU, the operations it would run and a lower bound on its time, not a measured GPU |
+| Delay of one step | from a sensor reading to the estimate being available on the robot, counting computation and the network model |
+| Blind spots that remain | the share of the area the robot needs that no sensor in the set-up has seen, along the path |
+
+These map onto metrics 5.1–5.5 and 5.7 of this note; task success and collisions (5.1) do not apply, since the
+robot's path is fixed. Total cost of sensors and computers, and radio energy, are also named in the decision; price
+assumptions are used only after the maintainer agrees to them, and energy uses dyne's ESP32 measurements when they
+exist.
+
+### 3.5 Simulation
+
+- A purpose-built 2D simulator on the same grid (the coordinator's answer to D5 on 2026-12-10), CPU only; GPU and
+  cloud computation are counted, not run.
+- **Check before any comparison** (coordinator's condition): the simulator's ray casts against the same room loaded
+  from Dyne's MJCF export in MuJoCo, agreeing within a tolerance stated in the design record.
+- Network: delay, jitter, loss and bandwidth are seeded parameters, including the cloud link of S1b; their values
+  need cited sources before use.
+- Same seed and same machine give the same result, checked by a test.
+
+### 3.6 How the work is split in S3 and inside the robot
+
+- S3 variants: (i) the devices hand over the room's shape and the field once and then changes, and the robot
+  estimates nearby obstacles itself; (ii) the devices also track obstacles, and the robot keeps a short-range check
+  with its own sensor; offloading the robot's own data to the devices is left out as an existing-work reference
+  point, not because it is worse (coordinator's note on D3).
+- Inside the robot (section 3.8 of the earlier draft, kept): one board, or several boards exchanging values with
+  their neighbours; for each, the number of boards, and the delay and accuracy as the number changes.
+
+### 3.7 What simulation cannot measure
+
+Recorded as limits, out of scope until 2027-02-21: delay on real hardware, real energy of devices other than the
+ESP32, and ease of use.
+
+### 3.8 Not in this first comparison
+
+Navigation with a planner and task success (the previous draft), G2-S (section 4), and the combined set-up of a twin
+and a robot in one network (use e), which joins only after prediction, perception and control have results.
+
+### 3.9 Open questions
+
+| # | Question | Recommendation | Who decides |
+|---|---|---|---|
+| Q1 | Moving obstacles in the first comparison | one or two seeded moving discs, plus one moved-furniture scenario | coordinator |
+| Q2 | The robot's sensors | **decided 2026-12-11:** the same kinds of sensors in every set-up (planar range scanners, thermometers, IMUs); no cameras in this comparison | maintainer (decided) |
+| Q3 | Where IMUs in the space are used | on movable furniture, to detect that it moved | coordinator |
+| Q4 | Using Dyne's simulator and solvers at a pinned commit | yes, pinned and recorded; a new pinned commit is a pena-meta change, so proposed there first | coordinator (pena-meta proposal) |
+| Q5 | Prices of sensors and computers | proposed with sources in the design record | maintainer |
+| Q6 | Hypotheses and pass conditions | written in the design record after gal's definitions | maintainer |
 
 ## 4. Design of the second comparison, G2-S (to be built after 2027-02-21)
+
+*Not part of the first comparison (maintainer's decision of 2026-12-11: one first comparison per model). Kept as an
+outline for later.*
 
 To be written. Proposal to work out:
 
