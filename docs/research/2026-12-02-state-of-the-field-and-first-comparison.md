@@ -390,14 +390,14 @@ nearby physical fields**. The robot's control is **not** compared: it moves alon
 - **Devices in the space (as in the tutorial):** nine devices, each with six distance sensors in different directions
   and one thermometer, plus three thermometers on the walls. In this comparison the devices' distance sensors are
   modelled as planar range scanners, the same kind as the robot's (3.3). Inertial measurement units (IMUs) in the space are
-  listed in the decision as a possible sensor; where they are useful (for example on movable furniture, to detect
-  that it moved) is an open question (3.9).
+  listed in the decision as a possible sensor; they are placed on movable furniture, to detect that it moved (Q3,
+  decided 2026-12-11).
 - **Fields:** the tutorial's made-up temperature field (a heater on one wall, a window on another) is the ground truth
   for "nearby physical fields". phot estimates fields only as part of what the robot needs; comparing architectures
   for field prediction stays with stokes.
-- **Moving obstacles:** the tutorial room is static. Proposed: add one or two seeded moving obstacles (discs with a
-  person-like size and speed), and one scenario where a piece of furniture is moved, so that "obstacle positions"
-  include things that change (open question, 3.9).
+- **Moving obstacles** (Q1, decided 2026-12-11): the static tutorial room is the base case; one or two seeded moving
+  obstacles (discs with a person-like size and speed) and one scenario where a piece of furniture is moved are added,
+  so that "obstacle positions" include things that change.
 - **Version:** the room and any Dyne solvers are used at a stated dyne commit (coordinator's condition of
   2026-12-10). A change phot needs in Dyne is a dyne issue, not a change made in phot.
 
@@ -460,10 +460,10 @@ and a robot in one network (use e), which joins only after prediction, perceptio
 
 | # | Question | Recommendation | Who decides |
 |---|---|---|---|
-| Q1 | Moving obstacles in the first comparison | one or two seeded moving discs, plus one moved-furniture scenario | coordinator |
+| Q1 | Moving obstacles in the first comparison | **decided 2026-12-11:** one or two seeded moving discs, plus one moved-furniture scenario; the static room stays the base case | coordinator (decided) |
 | Q2 | The robot's sensors | **decided 2026-12-11:** the same kinds of sensors in every set-up (planar range scanners, thermometers, IMUs); no cameras in this comparison | maintainer (decided) |
-| Q3 | Where IMUs in the space are used | on movable furniture, to detect that it moved | coordinator |
-| Q4 | Using Dyne's simulator and solvers at a pinned commit | yes, pinned and recorded; a new pinned commit is a pena-meta change, so proposed there first | coordinator (pena-meta proposal) |
+| Q3 | Where IMUs in the space are used | **decided 2026-12-11:** on movable furniture, to detect that it moved | coordinator (decided) |
+| Q4 | Using Dyne's simulator and solvers at a pinned commit | **decided 2026-12-11:** yes, `dyne-sim2d` and the solvers at a pinned dyne commit; the `contracts.md` row is proposed in pena-meta and is the maintainer's; the pin moves to the new twin repository in its own issue when the twin moves | coordinator (decided); `contracts.md` change: maintainer |
 | Q5 | Prices of sensors and computers | proposed with sources in the design record | maintainer |
 | Q6 | Hypotheses and pass conditions | written in the design record after gal's definitions | maintainer |
 
