@@ -65,9 +65,14 @@ full papers. Numbers are given only where an abstract states them. Several of th
 - InfraVLA [R12] feeds views from fixed cameras into a vision-language-action navigation model, one token sequence
   per external view. It reports success rates of 100 % on two tasks against 34.0 % and 73.6 % for a baseline without
   the fixed cameras, and on a real quadruped 83.3 % against 29.2 % for an on-board-only baseline. This is an arm (c)
-  in which the robot still runs a large model and the fixed cameras add inputs; the abstract does not report the
-  robot-side compute. *(abstract checked; a statement about inference time growing with the number of camera views
-  appeared in a search summary and is not checked)*
+  in which one large model uses both the robot's and the fixed cameras' views. *(abstract checked)* **Full text (read
+  2026-12-13, arXiv HTML v1):** the simulated tasks use four ceiling cameras in the corners, 7.89 m high (section
+  IV-A), and the real-robot task two (Table I); each camera view is encoded and pooled from 256 to 64 tokens (section
+  III-B); the policy runs at 3 Hz (section IV-A); and "the closed-circuit television encoder raises inference time on
+  an RTX PRO 6000 from 95 to 190 ms with four closed-circuit television views" (section IV-B). The paper does not say
+  whether the model runs on the robot or on an external computer, nor whether images or features cross a network,
+  and does not discuss a camera failing or the link dropping. Here the space's sensors *add* computation to the model
+  that uses them, measured on a workstation-class GPU.
 - vAccSOL [R13] moves the vision inference of a commercial quadruped to nearby edge hardware, deciding transparently
   whether to run it locally or on the edge; across twelve models it reports up to 80 % lower robot-side power and up
   to 24× higher vision frame rate. This is offloading of the robot's own sensor data, not sensing by the space: the
@@ -85,7 +90,14 @@ the infrastructure to the receiver.
   throughput at intersections. *(abstract checked)*
 - CoInfra [R16] is a platform of 14 roadside sensor nodes on a commercial 5G network with delay-aware fusion; in
   its conflict scenarios, cooperation with the infrastructure raises "critical-frame completeness" from 33–46 % with
-  the vehicle's own sensors to 86–100 %. *(abstract checked)*
+  the vehicle's own sensors to 86–100 %. *(abstract checked)* **Full text (read 2026-12-13, arXiv HTML v3, partly):**
+  each node carries a LiDAR and two cameras on a light pole about 7.5 m high and runs detection, clustering, fusion
+  and tracking locally on "an NVIDIA Jetson Orin NX (16 GB, 100 TOPS)" (section 4.1); nodes send structured outputs
+  over 5G to a cloud server, which fuses them (sections 3 and 4). A table of 5G latency by payload (section 6.1.1,
+  Table 2) was seen only through a summary of the part of the page that could not be read in full: about 24 ms mean
+  for bounding boxes of 1–2 KB, about 44 ms for cropped point clouds of 30–40 KB, and over 2 s with frequent drops for
+  two compressed images. *(Table 2 not read verbatim; to be checked before it is relied on.)* The vehicle's own
+  computation is not reported, and failing nodes are not discussed (late messages are).
 
 **What phot can take from this.**
 
@@ -98,7 +110,11 @@ the infrastructure to the receiver.
 3. In [R11] the cameras are in a warehouse and in [R14]–[R16] the sensors are cameras and LiDARs on poles: far more
    capable than Dyne's microcontroller devices with 8×8-zone distance sensors. phot's arm (b) should include both a
    camera-class setting and a small-device setting, or say why only one.
-4. Behaviour when the infrastructure fails is not discussed in these abstracts; to be checked in the full papers.
+4. Behaviour when the infrastructure fails is not discussed in these abstracts, nor in the full texts of [R12] and
+   [R16] (read 2026-12-13; [R16] partly), which supports gap 3 of section 2.7.
+5. [R16] is a direct example of the space-side cost that phot's metric 5.5 counts: one 100-TOPS edge computer per
+   pole, in addition to its sensors. If its Table 2 is confirmed, it also shows why arm (b) should hand over compact
+   states (boxes, lists) rather than raw data.
 
 ### 2.2 Cooperative perception for vehicles
 
