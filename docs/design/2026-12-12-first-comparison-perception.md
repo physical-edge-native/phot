@@ -10,8 +10,8 @@ included, is better; where computing in the space is worse is part of the result
 - Maintainer's decisions of 2026-12-11, pena-meta `decisions/2026-12-11-dyne-as-partitioning-library.md` and
   `decisions/2026-12-11-effect-studies-first-comparisons.md`: one first comparison, in simulation, CPU only, no
   hardware, results by the end of January 2027.
-- The maintainer's decision on vision (2026-12-11, pena-meta PR #60, relayed in issue #2): the set-ups being
-  compared use the same sensors; no camera in this comparison, and that is not a claim of PENA.
+- The maintainer's decision on vision, pena-meta `decisions/2026-12-11-vision.md` (relayed in issue #2): the set-ups
+  being compared use the same sensors; no camera in this comparison, and that is not a claim of PENA.
 - gal's shared definitions for effect studies, decided by the maintainer in gal PR #18 (relayed by the coordinating
   agent in its comments of 2026-12-12). They are summarised where they are used below.
 - The design in section 3 of the research note
@@ -35,7 +35,8 @@ section 2.5), not because it is worse.
 
 - **Room:** Dyne's room tutorial room, `crates/dyne-sim2d/scenes/room6.txt` (3.6 m × 2.7 m; a desk, a bed, a
   bookshelf), at a pinned dyne commit (proposal for pena-meta in issue #2). Its walls and furniture are the ground
-  truth for shape.
+  truth for shape. When the digital twin moves out of dyne into its own repository (named biot by the maintainer on
+  2026-12-12), the scenes and solvers used here may move with it; phot's pin then moves in its own issue.
 - **Devices in the space:** as in the tutorial, nine devices with six distance sensors each and one thermometer, plus
   three wall thermometers. IMUs on movable furniture, to detect that it moved (Q3).
 - **Robot:** a disc that follows fixed paths through the free space at a fixed speed; three paths, chosen and
