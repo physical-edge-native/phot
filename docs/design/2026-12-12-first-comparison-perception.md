@@ -1,8 +1,9 @@
 # First effect study: perception on the robot, in the space, or shared
 
 Date: 2026-12-12. Issue: [#17](https://github.com/physical-edge-native/phot/issues/17). Written by an AI assistant
-(Claude Code). **Status: draft design record.** The hypotheses and pass conditions below are **proposals for the
-maintainer** and are fixed before anything is measured. Nothing in this record claims that any set-up, PENA's
+(Claude Code). **Status: design record; hypotheses and pass conditions decided by the maintainer on 2026-12-13**
+(issue #17, decisions M1–M6, relayed by the coordinating agent). The GPU and cloud-link figures (M4) are still to be
+proposed and agreed before use. Nothing in this record claims that any set-up, PENA's
 included, is better; where computing in the space is worse is part of the result.
 
 ## Basis
@@ -49,8 +50,8 @@ section 2.5), not because it is worse.
   person's size and walking speed on seeded paths; (3) a box moved during the run, from Dyne's scenes
   `room6_move.txt` and `room6_carry.txt`.
 - **Field:** the tutorial's made-up temperature field is the ground truth for "nearby physical fields".
-- **Seeds** vary sensor noise and moving-disc paths. Proposed: **10 seeds** per set-up and scenario (gal requires at
-  least 5 for any "differ").
+- **Seeds** vary sensor noise and moving-disc paths: **10 seeds** per set-up and scenario (M1, decided 2026-12-13;
+  gal requires at least 5 for any "differ").
 
 ## Estimation methods
 
@@ -82,6 +83,7 @@ for every set-up).
 | Delay of one step | in **simulation steps**, counted exactly: from a change (a disc moving, the box moving) to the estimate on the robot reflecting it within the accuracy bound. A millisecond value only as a marked upper bound |
 | Blind spots that remain | share of the area within 1.0 m of the robot that no sensor of the set-up has seen, along the path |
 | GPU (S1a) | operations the GPU would run and a lower bound on its time from a stated peak rate; not run |
+| Devices and boards | number of devices in the space and of boards on the robot, per set-up (M5; no cost in this comparison) |
 
 Wall-clock time is recorded for reference only.
 
@@ -89,8 +91,10 @@ Wall-clock time is recorded for reference only.
 
 Each can fail; a failed hypothesis is reported as a result.
 
-- **H1 (robot computation).** The robot's computation per step (central-part column) is lower in S2 and S3 than in
-  S1a.
+- **H1 (robot computation, narrowed by the maintainer on 2026-12-13).** The robot's computation per step
+  (central-part column) is lower in S3 than in S1a; the result states how much it falls, beside the data sent and
+  the delay that S3 costs. In S2 the robot hardly computes, so a hypothesis about S2 could not fail; S2's robot
+  computation is reported as a number only.
 - **H2 (data sent).** The data sent per step to the robot in S2 is lower than the data sent up from the robot in S1b.
 - **H3 (blind spots).** The blind spots near the robot are fewer in S3 than in both S1 and S2.
 - **H4 (delay, where the space may be worse).** For moving discs near the robot, the delay in steps is **longer** in
@@ -101,7 +105,7 @@ Each can fail; a failed hypothesis is reported as a result.
   with the usable memory taken from Dyne's firmware records and cited.
 - **H6 (accuracy).** At the same sensors, S3's accuracy of obstacle positions near the robot is not worse than S1a's.
 
-## Pass conditions (proposals for the maintainer)
+## Pass conditions (decided by the maintainer on 2026-12-13, M2, M3, M6)
 
 - **"Differ"**, as gal defines: two set-ups differ on a measure only when each has at least 5 seeds and their
   per-seed ranges (minimum to maximum) do not overlap; otherwise "no difference shown". Mean and standard error may
@@ -109,19 +113,18 @@ Each can fail; a failed hypothesis is reported as a result.
 - **H1–H4, H6** pass when the stated direction holds under "differ" in every scenario where the measure applies;
   they fail when the opposite direction holds under "differ"; otherwise "no difference shown".
 - **H5** passes when the largest edge device's peak memory over all steps and seeds is below the cited usable memory.
-- **Accuracy bounds for an estimate to count as usable** (proposed values, for the maintainer to set): shape error
-  95th percentile ≤ 2 cm (the tutorial reaches about 1 cm, per Dyne's `docs/en/tutorial-room.md`); obstacle position
+- **Accuracy bounds for an estimate to count as usable** (M2): shape error 95th percentile ≤ 2 cm (the tutorial reaches about 1 cm, per Dyne's `docs/en/tutorial-room.md`); obstacle position
   error ≤ 10 cm; field error at the robot ≤ 1.0 °C. A set-up that misses a bound is reported as such, not tuned away.
-- **Simulator check (coordinator's condition, before any comparison):** on the same rooms, the 2D simulator's range
+- **Simulator check (coordinator's condition; M3, before any comparison):** on the same rooms, the 2D simulator's range
   readings agree with ray casts in MuJoCo on Dyne's MJCF export of the same room within one grid spacing of the
   export, for every ray of 100 random poses on the free floor; collisions of the robot's path with the room agree.
 
-## Assumptions that need the maintainer
+## Assumptions (M4, M5)
 
-- The GPU of S1a (its peak rate for the lower bound) and the cloud link of S1b (delay, bandwidth): proposed with
-  sources before use.
-- Prices of sensors and computers, if total cost is reported: proposed with sources and used only after agreement.
-- The accuracy bounds and the number of seeds above.
+- **M4:** the GPU of S1a (its peak rate and memory bandwidth for the lower bound) and the cloud link of S1b (delay,
+  bandwidth, loss): proposed with checked sources in a follow-up, and used only after the maintainer agrees.
+- **M5:** no total cost in the first comparison. Counts of devices in the space and of boards on the robot are
+  reported per set-up, in a form to which cost can be added once the price table (dyne#314, dyne#315) is agreed.
 
 ## Limits (recorded, not measured)
 
