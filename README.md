@@ -4,7 +4,7 @@ For a task that needs to know the state of a space, how much perception computat
 when that state is computed on the robot, by devices in the space, or by both? Part of the
 [Physical-Edge Native Architecture](https://physical-edge-native.github.io/) project (PENA).
 
-**Status: just started: research and design until February 2027.**
+**Status: early: the first effect study is designed (in simulation, CPU only); a research note and its design record are written, and no simulation code or results exist yet.**
 
 ## The question
 
