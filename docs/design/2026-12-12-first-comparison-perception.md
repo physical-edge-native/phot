@@ -2,9 +2,10 @@
 
 Date: 2026-12-12. Issue: [#17](https://github.com/physical-edge-native/phot/issues/17). Written by an AI assistant
 (Claude Code). **Status: design record; hypotheses and pass conditions decided by the maintainer on 2026-12-13**
-(issue #17, decisions M1–M6, relayed by the coordinating agent). The GPU and cloud-link figures (M4) are still to be
-proposed and agreed before use. Nothing in this record claims that any set-up, PENA's
-included, is better; where computing in the space is worse is part of the result.
+(issue #17, decisions M1–M6, relayed by the coordinating agent). Of M4, the cloud-link figures of S1b were agreed
+on 2026-12-13 (see "Assumptions"); the GPU figures of S1a are still to be proposed and agreed before use. Nothing in
+this record claims that any set-up, PENA's included, is better; where computing in the space is worse is part of the
+result.
 
 ## Basis
 
@@ -121,8 +122,26 @@ Each can fail; a failed hypothesis is reported as a result.
 
 ## Assumptions (M4, M5)
 
-- **M4:** the GPU of S1a (its peak rate and memory bandwidth for the lower bound) and the cloud link of S1b (delay,
-  bandwidth, loss): proposed with checked sources in a follow-up, and used only after the maintainer agrees.
+- **M4, GPU of S1a:** its peak rate and memory bandwidth for the lower bound, proposed with a checked source and used
+  only after agreement. Not yet proposed: the vendor's pages could not be reached from the session that writes this
+  record; when they can, the figures are added with the date they were read.
+- **M4, cloud link of S1b** (agreed by the coordinating agent on 2026-12-13 in issue #17, under pena-meta
+  `decisions/2026-12-13-coordinator-decides-except-spending.md`). Source: K. Chen et al., *FogROS2-PLR: Probabilistic
+  Latency-Reliability For Cloud Robotics*, arXiv:2410.05562 (full text, HTML v1, read 2026-12-14; figures read only
+  through the text). Latency there is end to end, "from the moment an image was captured to the time a response was
+  received". **One step is 1/15 s (about 66.7 ms)**, the frame rate of the time-of-flight sensors given as one step in
+  Dyne's scene files (`crates/dyne-sim2d/scenes/room6_move.txt`); if a set-up uses another rate, the conversion is redone
+  for it.
+
+  | S1b case | Round trip in steps (rounded up) | From the source |
+  |---|---|---|
+  | **indoor typical** (main) | 2 | mean 97.19 ms; a robot in an office over Wi-Fi and a 5G hotspot, pose estimation in the cloud (section V-B) |
+  | **indoor tail** (main) | 3 | P99 193.52 ms, same setting (section V-B) |
+  | **moving outdoors over 5G** (stress, reported separately) | 9 and 12; tails 49 and 73 | means 550.28 and 791.02 ms, P99 3208.04 and 4829.35 ms, one provider each, a laptop in a moving car (section V-A) |
+
+  Caveats: which of the paper's paired numbers is its baseline is inferred from the ratios it states; the percentages
+  in its section V-B do not match its numbers exactly; message size, message rate and the server's location are not
+  stated. **Loss** has no source: S1b runs at 0 % and at a loss swept as a parameter, marked as an assumption.
 - **M5:** no total cost in the first comparison. Counts of devices in the space and of boards on the robot are
   reported per set-up, in a form to which cost can be added once the price table (dyne#314, dyne#315) is agreed.
 
