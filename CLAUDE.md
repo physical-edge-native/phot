@@ -104,7 +104,11 @@ phot は、**空間の状態を知る必要がある課題（たとえば、ロ�
 ## ビルドと検証
 
 - 確認: `bash scripts/ci-check.sh`（決まったファイルがあること、Markdown の相対リンクが切れていないことを確かめる。Python 3 だけが要る）
-- シミュレーションの実装を始めたら、依存の管理とテストをここに足す。
+- dyne は git のサブモジュール `third_party/dyne` に、固定したコミットで入っている（pena-meta `contracts.md`）。取り出すには
+  `git submodule update --init`。固定しているコミットを動かすことは、それだけで1つの Issue・プルリクエストにする（`contracts.md` の決まり）。
+- 部屋の確認: `bash scripts/dyne_room.sh`（Rust と `wasm32-unknown-unknown` のターゲットが要る。1分ほど）。固定したコミットの dyne で
+  チュートリアルの部屋を作り、MuJoCo のモデル（MJCF）と出現位置のファイルが dyne の CI の固定した CRC-32 と一致することを確かめる。
+- シミュレーションの実装を進めたら、依存の管理とテストをここに足す。
 
 ## リポジトリをまたぐ決まり（2026-11-25 追加、2026-11-27 更新）
 
