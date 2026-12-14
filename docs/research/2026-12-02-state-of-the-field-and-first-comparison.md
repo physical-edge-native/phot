@@ -93,11 +93,13 @@ the infrastructure to the receiver.
   the vehicle's own sensors to 86–100 %. *(abstract checked)* **Full text (read 2026-12-13, arXiv HTML v3, partly):**
   each node carries a LiDAR and two cameras on a light pole about 7.5 m high and runs detection, clustering, fusion
   and tracking locally on "an NVIDIA Jetson Orin NX (16 GB, 100 TOPS)" (section 4.1); nodes send structured outputs
-  over 5G to a cloud server, which fuses them (sections 3 and 4). A table of 5G latency by payload (section 6.1.1,
-  Table 2) was seen only through a summary of the part of the page that could not be read in full: about 24 ms mean
-  for bounding boxes of 1–2 KB, about 44 ms for cropped point clouds of 30–40 KB, and over 2 s with frequent drops for
-  two compressed images. *(Table 2 not read verbatim; to be checked before it is relied on.)* The vehicle's own
-  computation is not reported, and failing nodes are not discussed (late messages are).
+  over 5G to a cloud server, which fuses them (sections 3 and 4). Its Table 2 (section 6.1.1, read verbatim on
+  2026-12-15) gives 5G latency from the nodes to the cloud by payload, "per node per timestamp": bounding boxes of
+  1–2 KB, mean 24.2 ms, median 19.8 ms, P95 38.2 ms, no drops; cropped point clouds of 30–40 KB, mean 44.3 ms, median
+  44.6 ms, P95 64.7 ms, no drops; two compressed images of 500–600 KB, mean 2189.6 ms, median 2151.8 ms, P95 4266.4 ms,
+  63.75 % dropped. The measurements come from the full 14-node deployment (section 6.1; the released dataset uses eight
+  of the nodes); the server's location and the number of messages are not stated. The vehicle's own computation is not
+  reported, and failing nodes are not discussed (late messages are).
 
 **What phot can take from this.**
 
@@ -113,8 +115,9 @@ the infrastructure to the receiver.
 4. Behaviour when the infrastructure fails is not discussed in these abstracts, nor in the full texts of [R12] and
    [R16] (read 2026-12-13; [R16] partly), which supports gap 3 of section 2.7.
 5. [R16] is a direct example of the space-side cost that phot's metric 5.5 counts: one 100-TOPS edge computer per
-   pole, in addition to its sensors. If its Table 2 is confirmed, it also shows why arm (b) should hand over compact
-   states (boxes, lists) rather than raw data.
+   pole, in addition to its sensors. Its Table 2 also shows why arm (b) should hand over compact states (boxes, lists)
+   rather than raw data: over the same 5G link, latency grows from tens of milliseconds for kilobyte payloads to
+   seconds, with most messages dropped, for compressed images.
 
 ### 2.2 Cooperative perception for vehicles
 
@@ -562,7 +565,8 @@ To be added as sections are written. Each entry states whether it was checked.
 - [R15] F. Ahmad, C. S. Shin, W. Pang, B. Leong, P. Ghosh, R. Govindan. Cooperative Infrastructure Perception.
   arXiv:2207.08930, 2022. *(abstract checked 2026-12-06)*
 - [R16] M. Ning et al. CoInfra: A Large-Scale Cooperative Infrastructure Perception System and Dataset for
-  Vehicle-Infrastructure Cooperation in Adverse Weather. arXiv:2507.02245, 2025. *(abstract checked 2026-12-06)*
+  Vehicle-Infrastructure Cooperation in Adverse Weather. arXiv:2507.02245, 2025. *(abstract checked 2026-12-06; full
+  text v3 read 2026-12-13 and 2026-12-15, including Table 2)*
 - [R17] H. Patil, J. Joshi, R. Saluja, G. Ramakrishnan. RGB-D SLAM on the Edge: Benchmarking and Profiling RTAB-Map
   and ORB-SLAM3 on the Raspberry Pi 5. arXiv:2611.16472, 2026. *(abstract checked 2026-12-07)*
 - [R18] C. Galagain, M. Poreba, F. Goulette. Is Semantic SLAM Ready for Embedded Systems? A Comparative Survey.
