@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 FENCE = re.compile(r"^\s*(```|~~~)")
 INLINE_CODE = re.compile(r"`[^`]*`")
-SKIP_DIRS = {".git", ".venv", "node_modules"}
+SKIP_DIRS = {".git", ".venv", "node_modules", "third_party", "target"}  # third_party: pinned code of other repositories
 
 
 def markdown_files() -> list[Path]:
