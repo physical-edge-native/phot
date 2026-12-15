@@ -59,6 +59,22 @@ class Scene:
                 out.append((ax, ay, bx, by))
         return np.asarray(out, dtype=np.float64)
 
+    def static_signed_distance(self, points: np.ndarray) -> np.ndarray:
+        """Signed distance from each point (p, 2) to the room's walls and boxes (circles excluded): positive in free
+        space, negative inside a box or outside the room. This is the ground-truth map of the static room."""
+        pts = np.asarray(points, dtype=np.float64)
+        e = self.edges()
+        a, b = e[:, 0:2], e[:, 2:4]
+        ab = b - a
+        ap = pts[:, None, :] - a[None, :, :]
+        t = np.clip(np.sum(ap * ab[None], axis=2) / np.sum(ab * ab, axis=1)[None], 0.0, 1.0)
+        near = a[None] + t[..., None] * ab[None]
+        dist = np.sqrt(np.sum((pts[:, None, :] - near) ** 2, axis=2)).min(axis=1)
+        free = _inside(pts, self.room)
+        for poly in self.polys:
+            free &= ~_inside(pts, poly)
+        return np.where(free, dist, -dist)
+
     def raycast(self, ox: float, oy: float, vx: float, vy: float) -> float | None:
         """Distance along the unit vector (vx, vy) to the first surface, or None (as Dyne's Scene::raycast)."""
         best = None
@@ -83,6 +99,20 @@ class Scene:
                     if t > 1e-9 and (best is None or t < best):
                         best = t
         return best
+
+
+def _inside(pts: np.ndarray, ring) -> np.ndarray:
+    """Even-odd point-in-polygon test for points (p, 2) and a closed ring of vertices."""
+    x, y = pts[:, 0], pts[:, 1]
+    inside = np.zeros(len(pts), dtype=bool)
+    n = len(ring)
+    for i in range(n):
+        (x1, y1), (x2, y2) = ring[i], ring[(i + 1) % n]
+        crosses = (y1 > y) != (y2 > y)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            xc = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+        inside ^= crosses & (x < xc)
+    return inside
 
 
 def _rect(v):
