@@ -1,0 +1,3 @@
+# Python dependencies of phot's simulator and its checks (CPU only). Pinned for reproducible runs.
+numpy==2.5.5
+mujoco==4.1.0
