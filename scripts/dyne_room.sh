@@ -10,14 +10,21 @@ ROOT="$(pwd)"
 OUT="${1:-target/dyne-room}"
 case "$OUT" in /*) ;; *) OUT="$ROOT/$OUT" ;; esac
 
-# Pinned values, from dyne scripts/ci-check.sh step 25 at the pinned commit
-EXPECT_XML=3fbbe905
-EXPECT_SPAWN=39f2dcfa
-EXPECT_GEOMS=158
+# Expected values: read from the pinned dyne's own scripts/ci-check.sh (step 25, the line that sets MJ_TUT_XML,
+# MJ_TUT_SPAWN and MJ_TUT_GEOMS), so that they move with the pin and cannot drift from what Dyne's CI checks.
 
 if [ ! -f third_party/dyne/scripts/tutorial_room.sh ]; then
   echo "dyne-room FAIL (third_party/dyne is empty: run git submodule update --init)"; exit 1
 fi
+
+PIN_LINE=$(grep -E '^MJ_TUT_XML=[0-9a-f]{8}; MJ_TUT_SPAWN=[0-9a-f]{8}; MJ_TUT_GEOMS=[0-9]+;' third_party/dyne/scripts/ci-check.sh || true)
+if [ -z "$PIN_LINE" ]; then
+  echo "dyne-room FAIL (no MJ_TUT_XML/MJ_TUT_SPAWN/MJ_TUT_GEOMS line in third_party/dyne/scripts/ci-check.sh)"; exit 1
+fi
+EXPECT_XML=$(printf '%s\n' "$PIN_LINE" | sed -E 's/.*MJ_TUT_XML=([0-9a-f]{8}).*/\1/')
+EXPECT_SPAWN=$(printf '%s\n' "$PIN_LINE" | sed -E 's/.*MJ_TUT_SPAWN=([0-9a-f]{8}).*/\1/')
+EXPECT_GEOMS=$(printf '%s\n' "$PIN_LINE" | sed -E 's/.*MJ_TUT_GEOMS=([0-9]+).*/\1/')
+echo "expected from dyne at $(git -C third_party/dyne rev-parse --short HEAD 2>/dev/null || echo '?'): $EXPECT_GEOMS geoms, crc32 $EXPECT_XML, spawn $EXPECT_SPAWN"
 
 rm -rf "$OUT"; mkdir -p "$OUT"
 (cd third_party/dyne && bash scripts/tutorial_room.sh --sim-only --out "$OUT/tutorial") > "$OUT/tutorial.log" 2>&1 \
