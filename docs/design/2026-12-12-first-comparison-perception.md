@@ -53,6 +53,23 @@ section 2.5), not because it is worse.
 - **Seeds** vary sensor noise and moving-disc paths: **10 seeds** per set-up and scenario (M1, decided 2026-12-13;
   gal requires at least 5 for any "differ").
 
+## Robot paths (fixed 2026-12-16, before any measurement; issue #46)
+
+The robot is a disc of radius **0.15 m** moving at **0.3 m/s**, one step every 1/15 s (the sensors' frame rate in
+Dyne's scenes), along three polylines in the tutorial room. They are stored in `scenarios/paths.json` and checked by
+`scripts/check_paths.py` in CI.
+
+| Path | Vertices (m) | Length | Steps | Covers |
+|---|---|---|---|---|
+| P1 | (0.3, 1.45) → (1.85, 1.45) → (1.85, 1.25) → (2.4, 1.25) | 2.30 m | 116 | the middle of the room, west to east, between the two rows of devices |
+| P2 | (0.3, 0.75) → (1.75, 0.75) → (1.75, 2.2) | 2.90 m | 147 | past the desk, then north towards the bookshelf side |
+| P3 | (1.35, 0.3) → (2.4, 0.3) → (2.4, 1.2) → (1.75, 1.3) | 2.61 m | 132 | the south-east corner between the desk and the bed, then back |
+
+Every point of every path keeps at least 0.20 m from walls and furniture (robot radius plus 5 cm) and 0.25 m from
+every device in the space (the 9 sensor devices and the 3 wall thermometers, taken as points; robot radius plus
+10 cm). The strip north of the bed is not used: devices stand along it, and no path through it keeps these
+clearances. Turns at the vertices are instantaneous, since the robot's control is not compared.
+
 ## Estimation methods
 
 All set-ups use the **same estimators**, so that only where they run and which sensors feed them changes:
