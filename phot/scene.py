@@ -75,6 +75,35 @@ class Scene:
             free &= ~_inside(pts, poly)
         return np.where(free, dist, -dist)
 
+    def raycast_many(self, origins: np.ndarray, dirs: np.ndarray) -> np.ndarray:
+        """Vectorised raycast: distances (r,) for rays from origins (r, 2) along unit vectors dirs (r, 2); NaN where
+        nothing is hit. Same arithmetic and rules as `raycast`."""
+        o = np.asarray(origins, dtype=np.float64)
+        v = np.asarray(dirs, dtype=np.float64)
+        best = np.full(len(o), np.inf)
+        e = self.edges()
+        if len(e):
+            ax, ay, bx, by = (e[:, k][None, :] for k in range(4))
+            ex, ey = bx - ax, by - ay
+            vx, vy = v[:, 0][:, None], v[:, 1][:, None]
+            den = vx * ey - vy * ex
+            wx, wy = ax - o[:, 0][:, None], ay - o[:, 1][:, None]
+            with np.errstate(divide="ignore", invalid="ignore"):
+                t = (wx * ey - wy * ex) / den
+                u = (wx * vy - wy * vx) / den
+            ok = (np.abs(den) >= 1e-15) & (u >= 0.0) & (u <= 1.0) & (t > 1e-9)
+            best = np.minimum(best, np.where(ok, t, np.inf).min(axis=1))
+        for cx, cy, r in self.circles:
+            px, py = o[:, 0] - cx, o[:, 1] - cy
+            b = px * v[:, 0] + py * v[:, 1]
+            c = px * px + py * py - r * r
+            disc = b * b - c
+            sq = np.sqrt(np.maximum(disc, 0.0))
+            for t in (-b - sq, -b + sq):
+                ok = (disc >= 0.0) & (t > 1e-9)
+                best = np.minimum(best, np.where(ok, t, np.inf))
+        return np.where(np.isfinite(best), best, np.nan)
+
     def raycast(self, ox: float, oy: float, vx: float, vy: float) -> float | None:
         """Distance along the unit vector (vx, vy) to the first surface, or None (as Dyne's Scene::raycast)."""
         best = None

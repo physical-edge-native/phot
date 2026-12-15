@@ -46,6 +46,20 @@ def read(scene: Scene, model: SensorModel, x: float, y: float, yaw: float, rng: 
     return out
 
 
+def read_many(scene: Scene, model: SensorModel, poses, rng: np.random.Generator | None) -> list[np.ndarray]:
+    """Frames of several sensors at once (list of (zones,) arrays). Same values as calling `read` for each pose in
+    order with the same generator: the noise is drawn as one (sensors, zones) block, row by row."""
+    poses = list(poses)
+    offs = zone_offsets(model)
+    th = np.array([[yaw + o for o in offs] for (_, _, yaw) in poses]).ravel()
+    org = np.repeat(np.array([(x, y) for (x, y, _) in poses], dtype=np.float64), model.zones, axis=0)
+    t = scene.raycast_many(org, np.column_stack([np.cos(th), np.sin(th)]))
+    noise = (rng.standard_normal(len(poses) * model.zones) if rng is not None else np.zeros(len(t)))
+    hit = ~np.isnan(t) & (t <= model.max_range)
+    out = np.where(hit, np.maximum(t + model.noise_m * noise, 1e-3), np.nan)
+    return [out[i * model.zones:(i + 1) * model.zones] for i in range(len(poses))]
+
+
 def robot_sensor_poses(x: float, y: float, heading: float, count: int = 6):
     """Sensors carried by the robot: `count` sensors at its centre, evenly spaced in yaw from its heading."""
     return [(x, y, heading + 2.0 * np.pi * k / count) for k in range(count)]
