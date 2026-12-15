@@ -1,0 +1,186 @@
+"""Set-up S2 (devices in the space only) along the robot's fixed paths: the first table (static and discs).
+
+Written by an AI assistant (Claude Code). See docs/design/2026-12-12-first-comparison-perception.md and issue #50.
+Usage: python scripts/run_s2.py [--out docs/results/s2-first-table.md] [--seeds 0-9] [--paths P1,P2,P3]
+Needs scripts/dyne_room.sh to have run (target/dyne-room).
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from phot.dynemap import UNSET, DyneMap  # noqa: E402
+from phot.field import read_dyne_field, sample, truth_field  # noqa: E402
+from phot.obstacles import ObstacleParams, Tracker, detect, readings_to_points  # noqa: E402
+from phot.paths import load_paths, positions  # noqa: E402
+from phot.scenarios import STEP_S, disc_trajectories, load_obstacles  # noqa: E402
+from phot.scene import load_scene  # noqa: E402
+from phot.sensors import SensorModel, read_many, zone_offsets  # noqa: E402
+
+NEAR_M = 1.0  # "within 1.0 m of the robot"
+BOUND_OBST_M = 0.10  # M2
+TRACK_BYTES = 4 * 5  # x, y, vx, vy, r as float32 per track
+HEADER_BYTES = 8  # step number and count
+
+
+def seen_cells(frames, poses, model, step, nx, ny, x0, y0):
+    """Grid cells crossed by any ray this step (rays end at the reading, or at max range when no target)."""
+    offs = zone_offsets(model)
+    seen = np.zeros((ny, nx), dtype=bool)
+    ts = np.arange(0.0, model.max_range + 1e-9, step / 2)
+    for d, (x, y, yaw) in zip(frames, poses):
+        th = yaw + offs
+        reach = np.where(np.isnan(d), model.max_range, d)
+        tt = ts[None, :]
+        px = x + tt * np.cos(th)[:, None]
+        py = y + tt * np.sin(th)[:, None]
+        m = tt <= reach[:, None]
+        i = np.rint((px[m] - x0) / step).astype(int)
+        j = np.rint((py[m] - y0) / step).astype(int)
+        ok = (i >= 0) & (i < nx) & (j >= 0) & (j < ny)
+        seen[j[ok], i[ok]] = True
+    return seen
+
+
+def run_one(sc, model, dmap, fest, ftru, sens_poses, robot_pos, discs, robot_r, seed, params):
+    rng = np.random.default_rng(10_000 + seed)
+    tracker = Tracker(params)
+    grid = dmap.grid_points()
+    truth_sd = sc.static_signed_distance(grid).reshape(dmap.ny, dmap.nx)
+    gx = grid[:, 0].reshape(dmap.ny, dmap.nx)
+    gy = grid[:, 1].reshape(dmap.ny, dmap.nx)
+    phi_ok = dmap.observed & (dmap.phi < UNSET)
+    rec = {"obst_err": [], "missed": 0, "near_disc_steps": 0, "delays": [], "never": 0,
+           "shape_err": [], "field_err": [], "blind": [], "bytes": []}
+    entered = {}
+    for k, r in enumerate(robot_pos):
+        circles = [(t[k][0], t[k][1], 0.2) for t in discs] + [(r[0], r[1], robot_r)]
+        now = sc.with_circles(circles)
+        frames = read_many(now, model, sens_poses, rng)
+        pts, src = readings_to_points(frames, sens_poses, model)
+        keep = np.linalg.norm(pts - r, axis=1) > robot_r + 0.05  # the robot's own position is known
+        det = detect(pts[keep], src[keep], dmap.free_distance, params)
+        tracks = tracker.step(det, STEP_S)
+        rec["bytes"].append(HEADER_BYTES + TRACK_BYTES * len(tracks))
+        # obstacles within 1 m
+        for i, t in enumerate(discs):
+            c = t[k]
+            if np.linalg.norm(c - r) > NEAR_M:
+                entered.pop(i, None)
+                continue
+            rec["near_disc_steps"] += 1
+            e = min((np.linalg.norm(tp - c) for tp in tracks), default=np.inf)
+            if e <= params.gate:
+                rec["obst_err"].append(e)
+            else:
+                rec["missed"] += 1
+            if i not in entered:
+                entered[i] = {"start": k, "done": False}
+            st = entered[i]
+            if not st["done"] and e <= BOUND_OBST_M:
+                rec["delays"].append(k - st["start"])
+                st["done"] = True
+        # shape, field, blind spots within 1 m
+        near = (np.hypot(gx - r[0], gy - r[1]) <= NEAR_M) & (truth_sd > 0)
+        sel = near & phi_ok
+        rec["shape_err"].extend(np.abs(dmap.phi[sel] - truth_sd[sel]).tolist())
+        rec["field_err"].append(float(abs(sample(fest, r[None])[0] - sample(ftru, r[None])[0])))
+        seen = seen_cells(frames, sens_poses, model, dmap.step, dmap.nx, dmap.ny, dmap.x0, dmap.y0)
+        robot_cells = np.hypot(gx - r[0], gy - r[1]) <= robot_r
+        area = near & ~robot_cells
+        rec["blind"].append(float(np.mean(~seen[area])) if area.any() else 0.0)
+    rec["never"] = sum(1 for st in entered.values() if not st["done"])
+    return rec
+
+
+def pct(a, q):
+    return float(np.percentile(a, q)) if len(a) else float("nan")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(ROOT / "docs" / "results" / "s2-first-table.md"))
+    ap.add_argument("--seeds", default="0-9")
+    ap.add_argument("--paths", default="P1,P2,P3")
+    a = ap.parse_args()
+    lo, hi = (int(v) for v in a.seeds.split("-"))
+    seeds = list(range(lo, hi + 1))
+    cfgp = load_paths(ROOT / "scenarios" / "paths.json")
+    cfgo = load_obstacles(ROOT / "scenarios" / "obstacles.json")
+    sc = load_scene(ROOT / cfgp["room"])
+    model = SensorModel()
+    params = ObstacleParams()
+    room = ROOT / "target" / "dyne-room" / "tutorial"
+    dmap = DyneMap(room / "shape.vti")
+    fest, ftru = read_dyne_field(room / "temperature.vti"), truth_field(ROOT / cfgp["room"])
+    sens_poses = [(s.x, s.y, s.yaw) for s in sc.sensors]
+    map_bytes = 4 * int(dmap.observed.sum()) + dmap.nx * dmap.ny // 8  # float32 per observed point + a bit mask
+    field_bytes = 4 * fest["T"].size
+
+    rows = []
+    for name in a.paths.split(","):
+        rpos = positions(cfgp["paths"][name], cfgp["speed_m_per_s"], cfgp["step_s"])
+        for scen in ("static", "discs"):
+            agg = {}
+            per_seed = []
+            for seed in seeds:
+                discs = disc_trajectories(sc, cfgp["devices"], cfgo, seed) if scen == "discs" else []
+                discs = [np.vstack([t, np.repeat(t[-1:], max(0, len(rpos) - len(t)), axis=0)]) for t in discs]
+                rec = run_one(sc, model, dmap, fest, ftru, sens_poses, rpos, discs, cfgp["robot_radius_m"], seed,
+                              params)
+                per_seed.append(rec)
+                for key, v in rec.items():
+                    if isinstance(v, list):
+                        agg.setdefault(key, []).extend(v)
+                    else:
+                        agg[key] = agg.get(key, 0) + v
+            rows.append((name, scen, len(rpos), agg, per_seed))
+            print(f"{name} {scen}: done")
+
+    dyne = subprocess.run(["git", "-C", "third_party/dyne", "rev-parse", "--short", "HEAD"], cwd=ROOT,
+                          capture_output=True, text=True).stdout.strip()
+    L = []
+    L.append("# Set-up S2: first table (static and discs)\n")
+    L.append(f"Generated by `scripts/run_s2.py` with dyne `{dyne}`, seeds {seeds[0]}–{seeds[-1]}; CI regenerates it and "
+             "fails if it differs. "
+             "Written by an AI assistant (Claude Code). S2: only the 54 sensors of the 9 devices in the space sense; "
+             "the devices compute the room's shape (Dyne's shape solver), the field (Dyne's heat model on the 12 "
+             "thermometers) and the moving obstacles (phot's estimator), and hand them to the robot. Values are "
+             "measured as they are; the bounds are those of the design record (M2). Not yet counted: computation "
+             "per device and data between devices (their own issues); the moved-box scenario is not in this table.\n")
+    L.append("| Path | Scenario | Steps | Obstacle error median / P95 (m) | Missed (share of disc-steps within 1 m) "
+             "| Delay to within 10 cm, median / max (steps) | Discs never within 10 cm | Shape error median / P95 (m) "
+             "| Field error median / max (°C) | Blind share within 1 m, median / max | Bytes to robot per step, max |")
+    L.append("|---|---|---|---|---|---|---|---|---|---|---|")
+    for name, scen, nsteps, g, _ in rows:
+        ob = f"{np.median(g['obst_err']):.3f} / {pct(g['obst_err'], 95):.3f}" if g["obst_err"] else "—"
+        miss = f"{g['missed'] / g['near_disc_steps']:.3f} ({g['missed']}/{g['near_disc_steps']})" if g["near_disc_steps"] else "—"
+        dl = f"{np.median(g['delays']):.0f} / {max(g['delays'])}" if g["delays"] else "—"
+        L.append(f"| {name} | {scen} | {nsteps} | {ob} | {miss} | {dl} | {g['never'] if scen == 'discs' else '—'} | "
+                 f"{np.median(g['shape_err']):.4f} / {pct(g['shape_err'], 95):.4f} | "
+                 f"{np.median(g['field_err']):.3f} / {max(g['field_err']):.3f} | "
+                 f"{np.median(g['blind']):.3f} / {max(g['blind']):.3f} | {max(g['bytes'])} |")
+    L.append("")
+    L.append(f"Sent once before the run: the shape map, {map_bytes} bytes (float32 per observed grid point and a "
+             f"one-bit observed mask), and the field, {field_bytes} bytes (float32 per grid point).\n")
+    L.append("Definitions: obstacle error = distance from a disc's true centre to the nearest confirmed track, for "
+             "discs within 1.0 m of the robot, when that track is within the 0.5 m gate; otherwise the disc counts "
+             "as missed in that step. Delay = steps from a disc coming within 1.0 m of the robot until a track is "
+             "within 10 cm of it. Shape error = |Dyne's phi − true signed distance| at observed free grid points "
+             "within 1.0 m whose phi is set. Blind share = share of the free grid cells within 1.0 m (outside the "
+             "robot) that no ray of the 54 sensors crossed in that step. Bytes = 8-byte header + 20 bytes per track.")
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text("\n".join(L) + "\n", encoding="utf-8")
+    print("\n".join(L))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

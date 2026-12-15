@@ -61,3 +61,16 @@ class SensorTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VectorisedTest(unittest.TestCase):
+    def test_read_many_equals_read(self):
+        from phot.sensors import read_many
+
+        sc = parse_scene("room 0 0 4 3\nbox 1 1 2 1.5\n").with_circles([(3.0, 2.0, 0.3)])
+        m = SensorModel(zones=16, max_range=3.0)
+        poses = [(0.5, 0.5, 0.2), (3.5, 0.4, 2.0), (2.5, 2.5, -1.0)]
+        a = [read(sc, m, x, y, yaw, rng) for rng in [np.random.default_rng(5)] for (x, y, yaw) in poses]
+        b = read_many(sc, m, poses, np.random.default_rng(5))
+        for u, v in zip(a, b):
+            self.assertTrue(np.array_equal(u, v, equal_nan=True))
