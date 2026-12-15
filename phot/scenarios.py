@@ -1,0 +1,80 @@
+"""The moving-obstacle scenarios (scenarios/obstacles.json): seeded discs and a moved box.
+
+Disc trajectories: for a seed, each disc gets `waypoints` points drawn (NumPy generator seeded with
+1000 * seed + disc index) from a 5 cm grid of the free floor, keeping clearance from walls, furniture and devices;
+a pair of consecutive waypoints is accepted only if the straight segment between them keeps the same clearance.
+The disc walks the polyline at a constant speed, one step every 1/15 s, and stops at the last waypoint.
+
+Written by an AI assistant (Claude Code).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+from phot.collision import path_samples
+from phot.paths import positions
+from phot.scene import Scene
+
+STEP_S = 1.0 / 15.0
+
+
+def load_obstacles(path: str | Path) -> dict:
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if data.get("format") != "phot-obstacles 1":
+        raise ValueError(f"{path}: unknown format {data.get('format')!r}")
+    return data
+
+
+def _ok(scene: Scene, devices: np.ndarray, pts: np.ndarray, wall: float, dev: float) -> bool:
+    if scene.static_signed_distance(pts).min() < wall:
+        return False
+    return bool(np.sqrt(np.sum((pts[:, None, :] - devices[None]) ** 2, axis=2)).min() >= dev)
+
+
+def disc_trajectories(scene: Scene, devices: np.ndarray, cfg: dict, seed: int) -> list[np.ndarray]:
+    """One array (steps, 2) of centres per disc, for this seed."""
+    d = cfg["discs"]
+    x0, y0 = np.min(np.array(scene.room), axis=0)
+    x1, y1 = np.max(np.array(scene.room), axis=0)
+    gx, gy = np.meshgrid(np.arange(x0, x1 + 1e-9, 0.05), np.arange(y0, y1 + 1e-9, 0.05))
+    grid = np.column_stack([gx.ravel(), gy.ravel()])
+    ok = scene.static_signed_distance(grid) >= d["clearance_walls_m"]
+    ok &= np.sqrt(np.sum((grid[:, None, :] - devices[None]) ** 2, axis=2)).min(axis=1) >= d["clearance_devices_m"]
+    free = grid[ok]
+    out = []
+    for i in range(int(d["count_by_seed"][str(seed)])):
+        rng = np.random.default_rng(1000 * seed + i)
+        way = [free[rng.integers(len(free))]]
+        tries = 0
+        while len(way) < d["waypoints"]:
+            cand = free[rng.integers(len(free))]
+            tries += 1
+            if tries > 10000:
+                raise RuntimeError(f"seed {seed}: no valid waypoint found")
+            seg = path_samples(way[-1], cand, 0.01)
+            if np.linalg.norm(cand - way[-1]) > 0.3 and _ok(scene, devices, seg, d["clearance_walls_m"],
+                                                             d["clearance_devices_m"]):
+                way.append(cand)
+        pos = positions(np.asarray(way), d["speed_m_per_s"], STEP_S)
+        steps = d["steps"]
+        if len(pos) < steps:
+            pos = np.vstack([pos, np.repeat(pos[-1:], steps - len(pos), axis=0)])
+        out.append(pos[:steps])
+    return out
+
+
+def scene_with_box(scene: Scene, cfg: dict) -> Scene:
+    """The scene with the moved box: at `first` before `move_step`, at `second` from then on."""
+    b = cfg["moved_box"]
+
+    def rect(v):
+        x0, y0, x1, y1 = v
+        return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+    sc = Scene(scene.room, list(scene.polys), list(scene.circles), list(scene.sensors), dict(scene.movers))
+    sc.movers["moved_box"] = [(0, rect(b["first"])), (int(b["move_step"]), rect(b["second"]))]
+    return sc
