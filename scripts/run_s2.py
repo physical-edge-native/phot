@@ -105,6 +105,8 @@ def pct(a, q):
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):  # the table has non-ASCII characters; Windows consoles default to cp1252
+        sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "docs" / "results" / "s2-first-table.md"))
     ap.add_argument("--seeds", default="0-9")
