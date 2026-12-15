@@ -132,6 +132,15 @@ Delay on real hardware; real energy of devices other than the ESP32 (energy uses
 they exist); ease of use; a known robot position; a 2D room (every obstacle full height); no cameras in this
 comparison.
 
+**Devices failing while sensors move (S1, S3).** At the pinned dyne commit (`6e93f01`, dyne#371), Dyne's simulator
+refuses sensors that move per step (`movesensor`) together with devices leaving, rejoining or failing
+(`--leave`, `--rejoin`, `--fail`). So the failure measure (behaviour when devices fail or the link is lost) cannot
+be run in the same simulator run as the robot's moving sensors. It is run for S2, whose sensors are fixed; for S1
+and S3 it is recorded as a limit until dyne supports both together (dyne has been told, via the coordinating agent,
+2026-12-15). The shape score that Dyne's simulator prints with moving sensors may also be inflated (dyne#370), while
+the computed field is bit-exact; phot scores the shape itself against the scene file and does not use that printed
+score until dyne#370 is fixed.
+
 ## What this record does not cover
 
 Navigation and task success, G2-S, and the combined set-up of the twin and the robot in one network (use e), which
