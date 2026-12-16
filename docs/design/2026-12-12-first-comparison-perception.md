@@ -152,6 +152,23 @@ as below), all fixed before S3 is measured. Paths, scenarios, seeds and measures
   robot sends its readings to the devices can come later, as its own dated issue.
 - **Computation (central part = the robot).** The robot's estimator operations (counters of issue #60); in S3-ii
   the devices' estimator as in `s2-estimator-costs.md`, and Dyne's solvers on the devices as in `s2-costs.md`.
+## Map traffic, counted by one rule (fixed 2026-12-16, before running; issue #67)
+
+The first rows count S1b's downlink as every changed map value per step, but S2's map once before the run; those
+rows are kept as they are, and the asymmetry is stated next to them. By the coordinator's decision on issue #62,
+both set-ups are also counted by the same rule, as dated variants, and H2 compares only (a) with (a) or (b) with
+(b):
+
+- **(a) every change:** every grid point whose observed flag or distance differs from the previous step's map is
+  sent; S2 also counts its map's changes every step, as its devices keep updating it.
+- **(b) changes above a tolerance of 5 mm:** a grid point is sent when its observed flag changes, or when its
+  distance differs by more than 5 mm from the value the receiver last got (a dead band against the last sent value,
+  so the receiver's copy never differs from the source by more than 5 mm at any point and errors do not build up).
+  Reason: 5 mm is a quarter of the 2 cm shape bound (M2) and above the 2 mm range noise.
+- **Encoding, both:** 8 bytes per point (float32 distance and a 4-byte index) and an 8-byte header per step; the
+  first step sends every observed point. S2's map comes from Dyne's shape solver as in the tutorial (8 × 4 regions,
+  40 warm-up steps), with a snapshot every step along each path; S1b's from the robot's maps. The maps do not
+  depend on the seed.
 
 ## Estimation methods
 
