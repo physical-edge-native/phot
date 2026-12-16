@@ -277,7 +277,8 @@ Each can fail; a failed hypothesis is reported as a result.
 
   Caveats: which of the paper's paired numbers is its baseline is inferred from the ratios it states; the percentages
   in its section V-B do not match its numbers exactly; message size, message rate and the server's location are not
-  stated. **Loss** has no source: S1b runs at 0 % and at a loss swept as a parameter, marked as an assumption.
+  stated. **Loss** has no source. The first S1b and S3 tables (2026-12-16) use the delays above with no loss and no
+  bandwidth limit, stated as a limit in the results record; a loss swept as a parameter is left for its own issue.
 - **M5:** no total cost in the first comparison. Counts of devices in the space and of boards on the robot are
   reported per set-up, in a form to which cost can be added once the price table (dyne#314, dyne#315) is agreed.
 
