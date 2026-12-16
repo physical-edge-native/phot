@@ -11,4 +11,5 @@ pass conditions.
 | [s2-costs.md](s2-costs.md) | Set-up S2: computation per device (measured instructions and model operations) and bytes between devices, for Dyne's shape and heat solvers, 3 x 3 and 8 x 4 |
 | [s2-estimator-costs.md](s2-estimator-costs.md) | Set-up S2: operations per device and bytes between devices of phot's obstacle estimator (counters checked against formulas), same runs |
 | [s1-first-table.md](s1-first-table.md) | Set-up S1 (robot alone): S1a and S1b (cloud, delays of M4), cold start and second pass, the same scenarios, paths and seeds as S2 |
+| [s1-costs.md](s1-costs.md) | Set-up S1: the robot's computation per step (Dyne's shape solver on one region, phot's obstacle estimator) and working memory, same runs |
 | [map-traffic.md](map-traffic.md) | Map traffic to the robot in S1b and S2 by one rule: every change, and changes above a 5 mm tolerance |
