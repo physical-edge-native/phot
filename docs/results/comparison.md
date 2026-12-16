@@ -10,24 +10,24 @@ Central part = the robot. The two parts have different units and are judged sepa
 
 | Path | Scenario | S1a start | Shape solver: S1a / S3 | Verdict | Estimator: S1a | S3-i | Verdict | S3-ii | Verdict |
 |---|---|---|---|---|---|---|---|---|---|
-| P1 | static | A cold start | 11,322,310 / 0 | lower | 15,191–15,289 (10) | 7,296–7,296 (10) | lower | 5,973–5,974 (10) | lower |
-| P1 | static | B second pass | 11,918,451 / 0 | lower | 7,296–7,296 (10) | 7,296–7,296 (10) | no difference shown | 5,973–5,974 (10) | lower |
-| P1 | discs | A cold start | 11,322,310 / 0 | lower | 39,442–405,226 (10) | 31,547–397,359 (10) | no difference shown | 6,713–391,990 (10) | no difference shown |
-| P1 | discs | B second pass | 11,918,451 / 0 | lower | 31,547–397,359 (10) | 31,547–397,359 (10) | no difference shown | 6,713–391,990 (10) | no difference shown |
-| P1 | moved_box | A cold start | 11,260,090 / 0 | lower | 15,880–15,971 (10) | 7,862–7,862 (10) | lower | 5,973–5,974 (10) | lower |
-| P1 | moved_box | B second pass | 11,869,276 / 0 | lower | 7,976–7,983 (10) | 7,862–7,862 (10) | lower | 5,973–5,974 (10) | lower |
-| P2 | static | A cold start | 11,231,208 / 0 | lower | 13,114–13,268 (10) | 7,296–7,296 (10) | lower | 6,266–6,266 (10) | lower |
-| P2 | static | B second pass | 11,709,737 / 0 | lower | 7,296–7,296 (10) | 7,296–7,296 (10) | no difference shown | 6,266–6,266 (10) | lower |
-| P2 | discs | A cold start | 11,231,208 / 0 | lower | 49,624–254,642 (10) | 43,313–248,584 (10) | no difference shown | 13,972–245,924 (10) | no difference shown |
-| P2 | discs | B second pass | 11,709,737 / 0 | lower | 43,313–248,584 (10) | 43,313–248,584 (10) | no difference shown | 13,972–245,924 (10) | no difference shown |
-| P2 | moved_box | A cold start | 11,179,489 / 0 | lower | 13,789–13,915 (10) | 7,648–7,650 (10) | lower | 6,266–6,266 (10) | lower |
-| P2 | moved_box | B second pass | 11,656,250 / 0 | lower | 7,859–7,863 (10) | 7,648–7,650 (10) | lower | 6,266–6,266 (10) | lower |
-| P3 | static | A cold start | 10,754,028 / 0 | lower | 13,141–13,207 (10) | 7,296–7,296 (10) | lower | 7,137–7,138 (10) | lower |
-| P3 | static | B second pass | 11,221,658 / 0 | lower | 7,296–7,296 (10) | 7,296–7,296 (10) | no difference shown | 7,137–7,138 (10) | lower |
-| P3 | discs | A cold start | 10,754,028 / 0 | lower | 22,471–232,206 (10) | 16,363–225,929 (10) | no difference shown | 7,518–211,582 (10) | no difference shown |
-| P3 | discs | B second pass | 11,221,658 / 0 | lower | 16,363–225,929 (10) | 16,363–225,929 (10) | no difference shown | 7,518–211,582 (10) | no difference shown |
-| P3 | moved_box | A cold start | 10,737,298 / 0 | lower | 13,701–13,767 (10) | 7,554–7,557 (10) | lower | 7,137–7,138 (10) | lower |
-| P3 | moved_box | B second pass | 11,225,616 / 0 | lower | 7,881–7,886 (10) | 7,554–7,557 (10) | lower | 7,137–7,138 (10) | lower |
+| P1 | static | A cold start | 10,849,882 / 0 | lower | 15,191–15,289 (10) | 7,296–7,296 (10) | lower | 5,973–5,974 (10) | lower |
+| P1 | static | B second pass | 11,446,023 / 0 | lower | 7,296–7,296 (10) | 7,296–7,296 (10) | no difference shown | 5,973–5,974 (10) | lower |
+| P1 | discs | A cold start | 10,849,882 / 0 | lower | 39,442–405,226 (10) | 31,547–397,359 (10) | no difference shown | 6,713–391,990 (10) | no difference shown |
+| P1 | discs | B second pass | 11,446,023 / 0 | lower | 31,547–397,359 (10) | 31,547–397,359 (10) | no difference shown | 6,713–391,990 (10) | no difference shown |
+| P1 | moved_box | A cold start | 10,787,662 / 0 | lower | 15,880–15,971 (10) | 7,862–7,862 (10) | lower | 5,973–5,974 (10) | lower |
+| P1 | moved_box | B second pass | 11,396,848 / 0 | lower | 7,976–7,983 (10) | 7,862–7,862 (10) | lower | 5,973–5,974 (10) | lower |
+| P2 | static | A cold start | 10,758,780 / 0 | lower | 13,114–13,268 (10) | 7,296–7,296 (10) | lower | 6,266–6,266 (10) | lower |
+| P2 | static | B second pass | 11,237,309 / 0 | lower | 7,296–7,296 (10) | 7,296–7,296 (10) | no difference shown | 6,266–6,266 (10) | lower |
+| P2 | discs | A cold start | 10,758,780 / 0 | lower | 49,624–254,642 (10) | 43,313–248,584 (10) | no difference shown | 13,972–245,924 (10) | no difference shown |
+| P2 | discs | B second pass | 11,237,309 / 0 | lower | 43,313–248,584 (10) | 43,313–248,584 (10) | no difference shown | 13,972–245,924 (10) | no difference shown |
+| P2 | moved_box | A cold start | 10,707,061 / 0 | lower | 13,789–13,915 (10) | 7,648–7,650 (10) | lower | 6,266–6,266 (10) | lower |
+| P2 | moved_box | B second pass | 11,183,822 / 0 | lower | 7,859–7,863 (10) | 7,648–7,650 (10) | lower | 6,266–6,266 (10) | lower |
+| P3 | static | A cold start | 10,281,600 / 0 | lower | 13,141–13,207 (10) | 7,296–7,296 (10) | lower | 7,137–7,138 (10) | lower |
+| P3 | static | B second pass | 10,749,230 / 0 | lower | 7,296–7,296 (10) | 7,296–7,296 (10) | no difference shown | 7,137–7,138 (10) | lower |
+| P3 | discs | A cold start | 10,281,600 / 0 | lower | 22,471–232,206 (10) | 16,363–225,929 (10) | no difference shown | 7,518–211,582 (10) | no difference shown |
+| P3 | discs | B second pass | 10,749,230 / 0 | lower | 16,363–225,929 (10) | 16,363–225,929 (10) | no difference shown | 7,518–211,582 (10) | no difference shown |
+| P3 | moved_box | A cold start | 10,264,870 / 0 | lower | 13,701–13,767 (10) | 7,554–7,557 (10) | lower | 7,137–7,138 (10) | lower |
+| P3 | moved_box | B second pass | 10,753,188 / 0 | lower | 7,881–7,886 (10) | 7,554–7,557 (10) | lower | 7,137–7,138 (10) | lower |
 
 Shape solver part: **passes**. Estimator part: **no difference shown**. What S3 costs instead is in H2 (data) and in the S3 table (delay d).
 

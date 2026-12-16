@@ -2,7 +2,8 @@
 
 Date: 2026-12-16. Issue: [#72](https://github.com/physical-edge-native/phot/issues/72). Written by an AI assistant
 (Claude Code). Design, hypotheses and pass conditions: [the design record](../design/2026-12-12-first-comparison-perception.md).
-The verdicts below come from [comparison.md](comparison.md), which CI regenerates from the per-seed statistics; the
+Instruction counts are those of the dyne pin `3e4dfb0` (issue #76; at the earlier pin `2313fb6` they were about 4–6 %
+higher, with the same maps). The verdicts below come from [comparison.md](comparison.md), which CI regenerates from the per-seed statistics; the
 numbers come from the tables listed in [README.md](README.md). Nothing here is a new measurement.
 
 ## What was compared
@@ -26,7 +27,7 @@ Each sensor received the same noise draws in every set-up, so the set-ups are pa
 
 | Hypothesis | Verdict | In short |
 |---|---|---|
-| H1: the robot computes less in S3 than in S1a | **passes** for the shape solver; **no difference shown** for the obstacle estimator | S3's robot runs no shape solver (S1a: 10.7–11.9 million instructions per step). Its estimator work overlaps with S1a's across seeds |
+| H1: the robot computes less in S3 than in S1a | **passes** for the shape solver; **no difference shown** for the obstacle estimator | S3's robot runs no shape solver (S1a: 10.3–11.4 million instructions per step). Its estimator work overlaps with S1a's across seeds |
 | H2: S2 sends less to the robot than S1b sends up | **fails** under rule (a); **passes** under rule (b) | Counting every map change, S2 sends about 94 kB per step against S1b's 6,336 bytes; counting changes above 5 mm, 0.9–1.5 kB |
 | H3: fewer blind spots near the robot in S3 than in S1 and S2 | **no difference shown** | S3 is lower in 88 of 99 cases, but with moving discs its range overlaps S2's (and on some paths S1's) |
 | H4: longer delay for discs in S2 than in S1a (where the space was expected to be worse) | **no difference shown** | Per-seed maximum delays overlap: S2 0–24 steps, S1a 0–19 |
@@ -51,8 +52,8 @@ Each sensor received the same noise draws in every set-up, so the set-ups are pa
 
 ## Where they are better
 
-- **The robot's own computation (H1).** In S3 the robot runs no shape solver; this removes 10.7–11.9 million
-  instructions per step (S1a), at the price of the devices' work (S2: 19.9 million on the busiest device at 3 × 3)
+- **The robot's own computation (H1).** In S3 the robot runs no shape solver; this removes 10.3–11.4 million
+  instructions per step (S1a), at the price of the devices' work (S2: 19.1 million on the busiest device at 3 × 3)
   and of the data in H2.
 - **Field near the robot.** Over the free area within 1 m, the devices' heat model (S2, S3) has a median error of
   0.22–0.24 °C, against 0.64–1.57 °C for the robot's own reading held constant (S1). At the robot's own position S1
