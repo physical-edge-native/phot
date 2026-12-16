@@ -14,5 +14,6 @@ pass conditions.
 | [s1-costs.md](s1-costs.md) | Set-up S1: the robot's computation per step (Dyne's shape solver on one region, phot's obstacle estimator) and working memory, same runs |
 | [s3-first-table.md](s3-first-table.md) | Set-up S3 (robot and devices together): S3-i and S3-ii at d = 0 (ideal) and S1b's link delays, the same scenarios, paths and seeds as S1 and S2, paired noise draws |
 | [map-traffic.md](map-traffic.md) | Map traffic to the robot in S1b and S2 by one rule: every change, and changes above a 5 mm tolerance |
+| [s2-failure.md](s2-failure.md) | Set-up S2: behaviour when a region of the split fails with its sensors, each of the nine in turn, and the lost link by construction |
 | [comparison.md](comparison.md) | The first comparison, like with like: verdicts for H1–H6 under gal's rule, from per-seed statistics |
 | [2026-12-16-first-comparison-results.md](2026-12-16-first-comparison-results.md) | Results record of the first comparison (prose), with where each set-up is worse and the limits |
