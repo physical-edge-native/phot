@@ -16,6 +16,8 @@ Needs scripts/dyne_room.sh to have run (dyne-sim2d and the shape solver built, t
 from __future__ import annotations
 
 import argparse
+import json
+import re
 import os
 import subprocess
 import sys
@@ -32,6 +34,7 @@ from run_s2 import BOUND_OBST_M, NEAR_M, TRACK_BYTES, HEADER_BYTES, box_delay, p
 from phot.dynemap import UNSET, DyneMap, read_snapshot_csv  # noqa: E402
 from phot.field import sample, truth_field  # noqa: E402
 from phot.obstacles import ObstacleParams, Tracker, detect, readings_to_points  # noqa: E402
+from phot.opcount import Ops, formula  # noqa: E402
 from phot.paths import headings, load_paths, positions  # noqa: E402
 from phot.scenarios import STEP_S, disc_trajectories, load_obstacles, robot_scene_text, scene_with_box  # noqa: E402
 from phot.scene import load_scene  # noqa: E402
@@ -44,7 +47,8 @@ THERMO_SIGMA_C = 0.1
 
 
 def robot_maps(room_text, poses, like, passes, box_cfg=None, key="static"):
-    """Dyne's shape solver on the robot's sensors; one map per robot step of the scored (last) pass."""
+    """Dyne's shape solver on the robot's sensors. Returns one map per robot step of the scored (last) pass, the
+    solver's instructions (wasmi fuel) per step of that pass, and its WebAssembly memory in pages."""
     n = len(poses)
     per_step = poses * passes
     move_at = (passes - 1) * n + int(box_cfg["move_step"]) if box_cfg else None
@@ -52,8 +56,9 @@ def robot_maps(room_text, poses, like, passes, box_cfg=None, key="static"):
     out = ROOT / "target" / "s1" / f"{key}-pass{passes}"
     snap = out / "snap"
     scene = out / "scene.txt"
+    perf = out / "perf.jsonl"
     total = len(per_step)
-    if not (scene.exists() and scene.read_text(encoding="utf-8") == text
+    if not (scene.exists() and scene.read_text(encoding="utf-8") == text and perf.exists()
             and (snap / f"shape_step{total:05d}.csv").exists()):
         snap.mkdir(parents=True, exist_ok=True)
         scene.write_text(text, encoding="utf-8")
@@ -62,13 +67,23 @@ def robot_maps(room_text, poses, like, passes, box_cfg=None, key="static"):
         cmd = [str(dyne / "target" / "release" / f"dyne-sim2d{exe}"),
                "--wasm", str(dyne / "crates/sdf2d-grid-actor/target/wasm32-unknown-unknown/release/sdf2d_grid_actor.wasm"),
                "--scene", str(scene), "--steps", str(total), "--px", "1", "--py", "1", "--h", "0.025", "--zones", "64",
-               "--fov-deg", "60", "--noise-m", "0.002", "--snapshot-every", "1", "--snapshot-dir", str(snap)]
+               "--fov-deg", "60", "--noise-m", "0.002", "--snapshot-every", "1", "--snapshot-dir", str(snap), "--perf-log", str(perf)]
         log = subprocess.run(cmd, cwd=dyne, capture_output=True, text=True)
         (out / "log.txt").write_text(log.stdout + log.stderr, encoding="utf-8")
         if log.returncode != 0 or "PASS (bit-exact)" not in log.stdout:
             raise SystemExit(f"dyne-sim2d failed on {scene}, see {out / 'log.txt'}")
     first = (passes - 1) * n
-    return [read_snapshot_csv(snap / f"shape_step{first + k + 1:05d}.csv", like) for k in range(n)]
+    maps = [read_snapshot_csv(snap / f"shape_step{first + k + 1:05d}.csv", like) for k in range(n)]
+    fuel = {}
+    for line in perf.read_text(encoding="utf-8").splitlines():
+        r = json.loads(line)
+        if r["k"] == "step":
+            fuel[r["step"]] = fuel.get(r["step"], 0) + r["fuel"]
+    steps = sorted(fuel)
+    if len(steps) != total:
+        raise SystemExit(f"{perf}: {len(steps)} steps in the perf log, expected {total}")
+    pages = int(re.search(r"wasm memory (\d+) pages", (out / "log.txt").read_text(encoding="utf-8")).group(1))
+    return maps, [fuel[s] for s in steps[first:]], pages
 
 
 def changed_points(prev, cur):
@@ -87,14 +102,19 @@ def run_one(sc, model, maps, truths, ftru, robot_pos, robot_hd, discs, robot_r, 
     grid = maps[0].grid_points()
     gx, gy = grid[:, 0].reshape(ny, nx), grid[:, 1].reshape(ny, nx)
     hist = []  # per step: tracks, frames, sensor poses
+    est_ops = []  # per step: estimator operations, candidate points (issue #65)
     for k, r in enumerate(robot_pos):
         sck = sc.at_step(k) if sc.movers else sc
         now = sck.with_circles([(t[k][0], t[k][1], 0.2) for t in discs])  # its own disc is not in its rays
         poses = robot_sensor_poses(r[0], r[1], robot_hd[k])
         frames = read_many(now, model, poses, rng)
-        pts, src = readings_to_points(frames, poses, model)
-        det = detect(pts, src, maps[k].free_distance, params)
-        hist.append((tracker.step(det, STEP_S), frames, poses))
+        ops = Ops()
+        pts, src = readings_to_points(frames, poses, model, ops)
+        det = detect(pts, src, maps[k].free_distance, params, ops)
+        hist.append((tracker.step(det, STEP_S, ops), frames, poses))
+        if formula(ops) != ops.count:
+            raise SystemExit(f"operation counters and formulas disagree at step {k}: {ops.count} vs {formula(ops)}")
+        est_ops.append((ops.total(), ops.candidates))
     field_err, reading = [], []
     for r in robot_pos:
         t = float(sample(ftru, r[None])[0])
@@ -153,6 +173,7 @@ def run_one(sc, model, maps, truths, ftru, robot_pos, robot_hd, discs, robot_r, 
                 rec["blind"].append(1.0)
         rec["never"] = sum(1 for st in entered.values() if not st["done"])
         recs[lag] = rec
+    recs[0]["est_ops"] = est_ops
     return recs
 
 
@@ -161,6 +182,7 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "docs" / "results" / "s1-first-table.md"))
+    ap.add_argument("--costs-out", default=str(ROOT / "docs" / "results" / "s1-costs.md"))
     ap.add_argument("--seeds", default="0-9")
     ap.add_argument("--paths", default="P1,P2,P3")
     a = ap.parse_args()
@@ -186,7 +208,8 @@ def main() -> int:
                 scs, box = sc, None
                 if scen == "moved_box":
                     scs, box = scene_with_box(sc, cfgo), cfgo["moved_box"]
-                maps = robot_maps(room_text, poses, like, passes, box, f"{name}-{'box' if box else 'static'}")
+                maps, fuel, pages = robot_maps(room_text, poses, like, passes, box,
+                                               f"{name}-{'box' if box else 'static'}")
                 grid = maps[0].grid_points()
                 if scs.movers:
                     truths = [scs.at_step(k).static_signed_distance(grid).reshape(like.ny, like.nx)
@@ -212,6 +235,7 @@ def main() -> int:
                 for g in agg.values():
                     g["shape_err"] = np.concatenate(g["shape_err"])
                     g["field_near"] = np.concatenate(g["field_near"]) if g["field_near"] else np.zeros(0)
+                agg[0]["fuel"], agg[0]["pages"] = fuel, pages
                 rows.append((name, start, scen, len(rpos), agg))
                 print(f"{name} {start} {scen}: done")
 
@@ -303,7 +327,45 @@ def main() -> int:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
+    C = costs_table(rows, dyne, seeds)
+    Path(a.costs_out).write_text("\n".join(C) + "\n", encoding="utf-8")
+    print("\n".join(C))
     return 0
+
+
+def costs_table(rows, dyne, seeds):
+    rustc = subprocess.run(["rustc", "--version"], capture_output=True, text=True).stdout.split(" (")[0].strip()
+    C = ["# Set-up S1: the robot's computation per step (Dyne's shape solver and phot's obstacle estimator)\n",
+         f"Generated by `scripts/run_s1.py` with dyne `{dyne}`, seeds {seeds[0]}–{seeds[-1]}, on the same runs as "
+         "`s1-first-table.md`; CI regenerates it and fails if it differs. Written by an AI assistant (Claude Code). "
+         "Issue #65. Per robot step of the scored pass.\n",
+         "Shape solver: instructions of its step on the robot's one region (wasmi fuel from `dyne-sim2d --perf-log`, "
+         "dyne#376; one unit per basic WebAssembly instruction, more for calls, memory and copies), as in "
+         f"`s2-costs.md`. Instruction counts depend on the compiler: built with {rustc} (pinned in CI). It does not "
+         "depend on the seed (Dyne's own noise seed is fixed). Estimator: phot's operations (one floating-point "
+         "add, subtract, multiply, divide, negation, comparison, square root, sine or cosine each), counters "
+         "checked against the formulas of `phot/opcount.py` on every step, as in `s2-estimator-costs.md`. The two "
+         "units differ and are not added. The field costs nothing: the robot reads its own thermometer.\n",
+         "Where it runs, in gal's columns (total / central part / largest edge device): in **S1a** everything runs "
+         "on the robot, so total = central part and there are no edge devices; in **S1b** it all runs in the "
+         "cloud (central part), and the robot runs neither (it sends its frames, see `s1-first-table.md`). No GPU "
+         "time is given yet: its lower bound needs the GPU's peak rate (M4), not yet supplied.\n",
+         "| Path | Start | Scenario | Shape solver instructions per step, mean (max) | Estimator operations per "
+         "step, mean (max) | Candidate points per step, mean / max | Working memory: shape solver (WebAssembly) / "
+         "estimator's pairwise arrays, max |",
+         "|---|---|---|---|---|---|---|"]
+    for name, start, scen, _, agg in rows:
+        g = agg[0]
+        fu = np.array(g["fuel"], dtype=float)
+        eo = np.array([x[0] for x in g["est_ops"]], dtype=float)
+        ca = np.array([x[1] for x in g["est_ops"]])
+        C.append(f"| {name} | {start} | {scen} | {fu.mean():,.0f} ({fu.max():,.0f}) | {eo.mean():,.0f} ({eo.max():,.0f}) "
+                 f"| {ca.mean():.1f} / {ca.max()} | {g['pages'] * 64} KiB / {9 * int(ca.max()) ** 2:,} bytes |")
+    C.append("")
+    C.append("Pairwise arrays: 9 bytes per pair of candidate points in this implementation (float64 squared distance "
+             "and a one-byte flag); a robot implementation need not keep them. The shape solver's memory is the "
+             "WebAssembly component's linear memory (64 KiB pages), as in `s2-costs.md`.")
+    return C
 
 
 if __name__ == "__main__":
