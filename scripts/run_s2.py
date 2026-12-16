@@ -61,26 +61,45 @@ def moved_box_maps(room_text, cfgo, like, nsteps):
 
 
 def box_delay(maps, scene_box, cfgo):
-    """Steps after the move until the 95th-percentile |phi - truth| at observed points within BOX_NEAR_M of either
-    box place is at most BOUND_SHAPE_P95_M; None if never within the run."""
+    """Response of the map to the move. Returns a dict:
+    - p95_steps: steps after the move until the 95th-percentile |phi - truth| at observed points within BOX_NEAR_M of
+      either box place is at most BOUND_SHAPE_P95_M (the measure as first written; None if never);
+    - p95_before / p95_end: that error just before the move and at the last step;
+    - new_steps: steps until at least half of the grid points inside the box's new place are solid in the map
+      (observed and phi < 0); old_steps: until at least half inside its old place are free (observed and phi > 0).
+      These two were added after a first look at the data (issue #53) and are reported as such."""
     b = cfgo["moved_box"]
     move = int(b["move_step"])
     grid = maps[0].grid_points()
-    rects = [b["first"], b["second"]]
-    d = np.full(len(grid), np.inf)
-    for x0, y0, x1, y1 in rects:
+    ny, nx = maps[0].ny, maps[0].nx
+
+    def dist_to(r):
+        x0, y0, x1, y1 = r
         dx = np.maximum(np.maximum(x0 - grid[:, 0], grid[:, 0] - x1), 0.0)
         dy = np.maximum(np.maximum(y0 - grid[:, 1], grid[:, 1] - y1), 0.0)
-        d = np.minimum(d, np.hypot(dx, dy))
-    near = (d <= BOX_NEAR_M).reshape(maps[0].ny, maps[0].nx)
-    for k in range(move, len(maps)):
-        truth = scene_box.at_step(k).static_signed_distance(grid).reshape(maps[0].ny, maps[0].nx)
+        return np.hypot(dx, dy).reshape(ny, nx)
+
+    d_old, d_new = dist_to(b["first"]), dist_to(b["second"])
+    near = (np.minimum(d_old, d_new) <= BOX_NEAR_M)
+    inside_old, inside_new = d_old == 0.0, d_new == 0.0
+
+    def p95(k):
+        truth = scene_box.at_step(k).static_signed_distance(grid).reshape(ny, nx)
         m = maps[k]
         sel = near & m.observed & (m.phi < UNSET)
-        if sel.any() and np.percentile(np.abs(m.phi[sel] - truth[sel]), 95) <= BOUND_SHAPE_P95_M:
-            return k - move
-    return None
+        return float(np.percentile(np.abs(m.phi[sel] - truth[sel]), 95)) if sel.any() else float("inf")
 
+    out = {"p95_steps": None, "p95_before": p95(move - 1), "p95_end": p95(len(maps) - 1),
+           "new_steps": None, "old_steps": None}
+    for k in range(move, len(maps)):
+        m = maps[k]
+        if out["p95_steps"] is None and p95(k) <= BOUND_SHAPE_P95_M:
+            out["p95_steps"] = k - move
+        if out["new_steps"] is None and np.mean(m.observed[inside_new] & (m.phi[inside_new] < 0)) >= 0.5:
+            out["new_steps"] = k - move
+        if out["old_steps"] is None and np.mean(m.observed[inside_old] & (m.phi[inside_old] > 0)) >= 0.5:
+            out["old_steps"] = k - move
+    return out
 
 def seen_cells(frames, poses, model, step, nx, ny, x0, y0):
     """Grid cells crossed by any ray this step (rays end at the reading, or at max range when no target)."""
@@ -240,14 +259,26 @@ def main() -> int:
     L.append("Moved box (the room's shape changes at robot step 60; Dyne's shape solver, 8 x 4 regions as in the "
              f"tutorial, after {WARMUP} warm-up steps with the box at its first place; Dyne's default seed, so the "
              "shape part is the same for all seeds):\n")
-    L.append("| Path | Steps until the map shows the move (95th-percentile error within 0.3 m of the box ≤ 2 cm) "
-             "| Steps with a false track (no disc exists), all seeds | Most tracks in one step |")
-    L.append("|---|---|---|---|")
+    L.append("| Path | Steps after the move | 95th-pct shape error within 0.3 m of the box: before the move / at the end (m) "
+             "| Steps until ≤ 2 cm (as first written) | Steps until half the new place is solid | Steps until half the "
+             "old place is free | Steps with a false track (no disc exists), all seeds | Most tracks in one step |")
+    L.append("|---|---|---|---|---|---|---|---|")
+
+    def st(v):
+        return "not within the run" if v is None else str(v)
+
     for name, scen, nsteps, g, _ in rows:
         if scen != "moved_box":
             continue
-        bd = "not within the run" if g["box_delay"] is None else str(g["box_delay"])
-        L.append(f"| {name} | {bd} | {g['false_track_steps']} of {nsteps * len(seeds)} | {g['max_tracks']} |")
+        bd = g["box_delay"]
+        after = nsteps - int(cfgo["moved_box"]["move_step"])
+        L.append(f"| {name} | {after} | {bd['p95_before']:.3f} / {bd['p95_end']:.3f} | {st(bd['p95_steps'])} | "
+                 f"{st(bd['new_steps'])} | {st(bd['old_steps'])} | {g['false_track_steps']} of {nsteps * len(seeds)} "
+                 f"| {g['max_tracks']} |")
+    L.append("")
+    L.append("Before the move the 95th-percentile shape error near the box is already above the 2 cm bound, so the "
+             "measure as first written cannot show the response to the move; the two 'half' measures were added after "
+             "a first look at the data (issue #53) and are reported as such.")
     L.append("")
     L.append(f"Sent once before the run: the shape map, {map_bytes} bytes (float32 per observed grid point and a "
              f"one-bit observed mask), and the field, {field_bytes} bytes (float32 per grid point).\n")
