@@ -124,6 +124,27 @@ measured; any change after measuring is dated and kept beside the original, as f
 - **Computation (central part = the robot in S1a, the cloud in S1b).** Dyne's shape solver: instructions per step
   from `--perf-log` (rustc pinned as in S2's cost table); phot's obstacle estimator: the counters of issue #60.
 
+## S3 details (fixed 2026-12-16, before any S3 measurement; issue #69)
+
+Level-1 choices, taken with the recommendations of issue #69 (the coordinator can overrule them there before S3 is
+measured). Paths, scenarios, seeds and measures as in S1 and S2; the robot's sensors as in S1, the devices' as in S2.
+
+- **Room shape (Q1).** The devices' map only, exactly as in S2; the robot computes no shape. Fusing the robot's
+  readings into the devices' map would need a method that no set-up has yet.
+- **Obstacles, S3-i (Q2).** The robot runs phot's estimator on its own six sensors, with the devices' map as the
+  free-space reference.
+- **Obstacles, S3-ii (Q3).** The devices run the estimator on their 54 sensors and send their tracks, as in S2; the
+  robot runs the same estimator on its own readings within 0.5 m of its centre (half the 1.0 m radius of the
+  measures). The robot's estimate is its own tracks, plus the devices' tracks farther than 0.3 m from every one of
+  its own tracks (a fixed rule, not tuned).
+- **Field (Q4).** The devices' field, as in S2; the robot's own thermometer is not fused (a limit: no method for a
+  moving thermometer yet).
+- **Blind spots, delay and data (Q5).** Blind share: free cells within 1.0 m that no ray of the robot's or the
+  devices' sensors crossed in that step. The devices' estimate reaches the robot in the same step, as in S2. Data:
+  as S2 (tracks in S3-ii; the map by the rules of issue #67); the robot sends nothing.
+- **Computation (central part = the robot).** The robot's estimator operations (counters of issue #60); in S3-ii
+  the devices' estimator as in `s2-estimator-costs.md`, and Dyne's solvers on the devices as in `s2-costs.md`.
+
 ## Estimation methods
 
 All set-ups use the **same estimators**, so that only where they run and which sensors feed them changes:
