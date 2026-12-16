@@ -170,6 +170,25 @@ both set-ups are also counted by the same rule, as dated variants, and H2 compar
   40 warm-up steps), with a snapshot every step along each path; S1b's from the robot's maps. The maps do not
   depend on the seed.
 
+## Devices failing in S2 (fixed 2026-12-16, before running; issue #74)
+
+Level-1 choices, the recommendations of issue #74 (the coordinator can overrule them there before this is run).
+
+- **What fails (Q1).** Dyne's simulator assigns each sensor to the region that contains it, and the nine devices do
+  not fall one per region of a 3 × 3 split: region 4 holds two devices' sensors, region 7 three, regions 1, 3, 6
+  and 8 one each, and regions 0, 2 and 5 none. So a failure here is a **region failing, with the sensors inside
+  it**. Each of the nine regions of the 3 × 3 split (hand-over delay L = 11, the same field as S2's table before the
+  failure) fails in turn at robot step 60, with Dyne's default failure detection, and the run continues to the end
+  of the path. For each region the result names the devices whose sensors it took; the worst and the median over
+  regions are reported. Assigning regions to named devices is a later dyne feature.
+- **Measures (Q2).** On the static and discs scenarios, before and after the failure step: shape error and
+  unobserved share within 1 m, blind share within 1 m (the failed sensors gone), obstacle missed share and delay
+  (the failed sensors gone from the estimator), and map bytes by rule (b) of issue #67.
+- **Link to the robot lost (Q3).** In S2 the robot then receives nothing new: it keeps its last map and has no
+  tracks, so every disc within 1 m counts as missed. This is reported as a row derived by construction, not
+  simulated.
+- **Rejoin (Q4).** Devices coming back are left out of this first measure, and stated as such.
+
 ## Estimation methods
 
 All set-ups use the **same estimators**, so that only where they run and which sensors feed them changes:
