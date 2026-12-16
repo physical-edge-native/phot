@@ -67,7 +67,10 @@ def box_delay(maps, scene_box, cfgo):
     - p95_before / p95_end: that error just before the move and at the last step;
     - new_steps: steps until at least half of the grid points inside the box's new place are solid in the map
       (observed and phi < 0); old_steps: until at least half inside its old place are free (observed and phi > 0).
-      These two were added after a first look at the data (issue #53) and are reported as such."""
+      These two were added on 2026-12-16 after a first look at the data (issue #53) and are reported as such;
+    - back_steps: steps until that 95th-percentile error is back at most at its value just before the move (added on
+      2026-12-16 after a first look, with the coordinator's decision on #53).
+    The three later measures are fixed for S1 and S3 (coordinator, #53)."""
     b = cfgo["moved_box"]
     move = int(b["move_step"])
     grid = maps[0].grid_points()
@@ -90,11 +93,14 @@ def box_delay(maps, scene_box, cfgo):
         return float(np.percentile(np.abs(m.phi[sel] - truth[sel]), 95)) if sel.any() else float("inf")
 
     out = {"p95_steps": None, "p95_before": p95(move - 1), "p95_end": p95(len(maps) - 1),
-           "new_steps": None, "old_steps": None}
+           "new_steps": None, "old_steps": None, "back_steps": None}
     for k in range(move, len(maps)):
         m = maps[k]
-        if out["p95_steps"] is None and p95(k) <= BOUND_SHAPE_P95_M:
+        e = p95(k)
+        if out["p95_steps"] is None and e <= BOUND_SHAPE_P95_M:
             out["p95_steps"] = k - move
+        if out["back_steps"] is None and e <= out["p95_before"]:
+            out["back_steps"] = k - move
         if out["new_steps"] is None and np.mean(m.observed[inside_new] & (m.phi[inside_new] < 0)) >= 0.5:
             out["new_steps"] = k - move
         if out["old_steps"] is None and np.mean(m.observed[inside_old] & (m.phi[inside_old] > 0)) >= 0.5:
@@ -260,9 +266,10 @@ def main() -> int:
              f"tutorial, after {WARMUP} warm-up steps with the box at its first place; Dyne's default seed, so the "
              "shape part is the same for all seeds):\n")
     L.append("| Path | Steps after the move | 95th-pct shape error within 0.3 m of the box: before the move / at the end (m) "
-             "| Steps until ≤ 2 cm (as first written) | Steps until half the new place is solid | Steps until half the "
-             "old place is free | Steps with a false track (no disc exists), all seeds | Most tracks in one step |")
-    L.append("|---|---|---|---|---|---|---|---|")
+             "| Steps until ≤ 2 cm (as first written) | Steps until half the new place is solid ¹ | Steps until half the "
+             "old place is free ¹ | Steps until back at the pre-move error ¹ | Steps with a false track (no disc exists), "
+             "all seeds | Most tracks in one step |")
+    L.append("|---|---|---|---|---|---|---|---|---|")
 
     def st(v):
         return "not within the run" if v is None else str(v)
@@ -272,13 +279,16 @@ def main() -> int:
             continue
         bd = g["box_delay"]
         after = nsteps - int(cfgo["moved_box"]["move_step"])
-        L.append(f"| {name} | {after} | {bd['p95_before']:.3f} / {bd['p95_end']:.3f} | {st(bd['p95_steps'])} | "
-                 f"{st(bd['new_steps'])} | {st(bd['old_steps'])} | {g['false_track_steps']} of {nsteps * len(seeds)} "
-                 f"| {g['max_tracks']} |")
+        first = (st(bd["p95_steps"]) if bd["p95_steps"] is not None
+                 else f"fails: the error is {bd['p95_before']:.3f} m before the move")
+        L.append(f"| {name} | {after} | {bd['p95_before']:.3f} / {bd['p95_end']:.3f} | {first} | "
+                 f"{st(bd['new_steps'])} | {st(bd['old_steps'])} | {st(bd['back_steps'])} | "
+                 f"{g['false_track_steps']} of {nsteps * len(seeds)} | {g['max_tracks']} |")
     L.append("")
-    L.append("Before the move the 95th-percentile shape error near the box is already above the 2 cm bound, so the "
-             "measure as first written cannot show the response to the move; the two 'half' measures were added after "
-             "a first look at the data (issue #53) and are reported as such.")
+    L.append("The measure as first written (95th-percentile error near the box ≤ 2 cm, M2's shape bound) fails: the "
+             "error is already above 2 cm before the move, so it cannot show the response. ¹ Added on 2026-12-16 after a "
+             "first look at the data; kept, with the original, by the coordinator's decision on issue #53 (option C). "
+             "These measures are fixed for S1 and S3 and are not changed after seeing their results.")
     L.append("")
     L.append(f"Sent once before the run: the shape map, {map_bytes} bytes (float32 per observed grid point and a "
              f"one-bit observed mask), and the field, {field_bytes} bytes (float32 per grid point).\n")
