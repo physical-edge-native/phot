@@ -62,3 +62,5 @@ jobs:
       - run: git diff --exit-code docs/results/s3-first-table.md
       - run: python scripts/map_traffic.py
       - run: git diff --exit-code docs/results/map-traffic.md
+      - run: python scripts/compare.py
+      - run: git diff --exit-code docs/results/comparison.md

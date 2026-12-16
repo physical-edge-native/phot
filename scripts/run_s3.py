@@ -33,6 +33,7 @@ from run_s2 import (BOUND_OBST_M, HEADER_BYTES, NEAR_M, TRACK_BYTES, WARMUP, mov
 from phot.dynemap import DyneMap, read_snapshot_csv  # noqa: E402
 from phot.obstacles import ObstacleParams, Tracker, detect, drop_near, readings_to_points  # noqa: E402
 from phot.opcount import Ops, formula  # noqa: E402
+from phot.perseed import dump, stats  # noqa: E402
 from phot.paths import headings, load_paths, positions  # noqa: E402
 from phot.scenarios import STEP_S, disc_trajectories, load_obstacles, scene_with_box  # noqa: E402
 from phot.scene import load_scene  # noqa: E402
@@ -161,6 +162,7 @@ def main() -> int:
     box_pre = read_snapshot_csv(ROOT / "target" / "s2-moved-box" / "snap" / f"shape_step{WARMUP:05d}.csv", dmap)
 
     rows = []
+    perseed = []
     for name in a.paths.split(","):
         poly = np.asarray(cfgp["paths"][name], dtype=np.float64)
         rpos = positions(cfgp["paths"][name], cfgp["speed_m_per_s"], cfgp["step_s"])
@@ -179,6 +181,8 @@ def main() -> int:
                                seed, params)
                 for d, out in recs.items():
                     for v, rec in out.items():
+                        perseed.append({"setup": v, "path": name, "scenario": scen, "seed": seed, "d": d,
+                                        **stats(rec, ops_key="robot_ops")})
                         g = agg[d][v]
                         for key, val in rec.items():
                             if key == "tracks_sent":
@@ -194,6 +198,7 @@ def main() -> int:
                 rows.append((name, v, scen, n, {d: agg[d][v] for d in DS}))
             print(f"{name} {scen}: done")
 
+    dump(ROOT / "target" / "perseed" / "s3.json", perseed)
     dyne = subprocess.run(["git", "-C", "third_party/dyne", "rev-parse", "--short", "HEAD"], cwd=ROOT,
                           capture_output=True, text=True).stdout.strip()
     L = ["# Set-up S3 (robot and devices together): first table (static, discs and moved box)\n",
