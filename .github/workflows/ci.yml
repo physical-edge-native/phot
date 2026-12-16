@@ -54,7 +54,6 @@ jobs:
       - run: python scripts/check_scenarios.py
       - run: python scripts/run_s2.py
       - run: git diff --exit-code docs/results/s2-first-table.md docs/results/s2-estimator-costs.md
-      - run: git diff --exit-code docs/results/s2-first-table.md docs/results/s2-estimator-costs.md
       - run: python scripts/s2_costs.py
       - run: git diff --exit-code docs/results/s2-costs.md
       - run: python scripts/run_s1.py
