@@ -1,0 +1,22 @@
+{
+  "format": "phot-obstacles 1",
+  "note": "Fixed on 2026-12-16 before any measurement (issue #48). The box (0.30 m x 0.20 m, a cardboard box) starts north of the bed and is moved to the north-west corner. Written by an AI assistant (Claude Code).",
+  "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  "discs": {
+    "radius_m": 0.2,
+    "speed_m_per_s": 0.6,
+    "count_by_seed": {"0": 1, "1": 1, "2": 1, "3": 1, "4": 1, "5": 2, "6": 2, "7": 2, "8": 2, "9": 2},
+    "waypoints": 6,
+    "clearance_walls_m": 0.25,
+    "clearance_devices_m": 0.3,
+    "steps": 150
+  },
+  "moved_box": {
+    "first": [2.65, 2.0, 2.95, 2.2],
+    "second": [0.3, 2.0, 0.6, 2.2],
+    "move_step": 60,
+    "steps": 150,
+    "clearance_paths_m": 0.15,
+    "clearance_devices_m": 0.05
+  }
+}

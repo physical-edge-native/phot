@@ -1,0 +1,19 @@
+{
+  "format": "phot-paths 1",
+  "room": "third_party/dyne/crates/dyne-sim2d/scenes/room6.txt",
+  "note": "Fixed on 2026-12-16 before any measurement (issue #46). Written by an AI assistant (Claude Code).",
+  "robot_radius_m": 0.15,
+  "speed_m_per_s": 0.3,
+  "step_s": 0.06666666666666667,
+  "clearance_walls_m": 0.2,
+  "clearance_devices_m": 0.25,
+  "devices": [
+    [0.55, 1.05], [1.35, 1.05], [2.15, 0.75], [0.55, 1.85], [1.35, 1.85], [2.15, 1.6],
+    [1.45, 2.35], [2.25, 2.3], [3.1, 2.3], [0.1, 1.3], [2.1, 2.6], [3.5, 2.3]
+  ],
+  "paths": {
+    "P1": [[0.3, 1.45], [1.85, 1.45], [1.85, 1.25], [2.4, 1.25]],
+    "P2": [[0.3, 0.75], [1.75, 0.75], [1.75, 2.2]],
+    "P3": [[1.35, 0.3], [2.4, 0.3], [2.4, 1.2], [1.75, 1.3]]
+  }
+}
