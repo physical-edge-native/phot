@@ -57,4 +57,4 @@ jobs:
       - run: python scripts/s2_costs.py
       - run: git diff --exit-code docs/results/s2-costs.md
       - run: python scripts/run_s1.py
-      - run: git diff --exit-code docs/results/s1-first-table.md
+      - run: git diff --exit-code docs/results/s1-first-table.md docs/results/s1-costs.md
