@@ -88,3 +88,24 @@ def moved_box_scene_text(room_text: str, cfg: dict, warmup: int) -> str:
     return (room_text.rstrip("\n") + "\n# moved box (phot scenarios/obstacles.json, issue #48)\n"
             f"movebox moved_box {x0} {y0} {x1} {y1} 0.3\n"
             f"move moved_box {warmup + int(b['move_step'])} {u0} {v0} {u1} {v1}\n")
+
+
+def robot_scene_text(room_text: str, poses_per_step, moved_box: dict | None = None, move_at: int | None = None) -> str:
+    """Dyne scene text for set-up S1 (issue #62): the room's walls and furniture without its device sensors, and the
+    robot's sensors as `sensor` lines at their first pose and `movesensor` lines for every later step.
+    `poses_per_step[s]` is the list of (x, y, yaw) of the robot's sensors at Dyne step s. With `moved_box`
+    (scenarios/obstacles.json's "moved_box"), the box starts at its first place and moves at Dyne step `move_at`."""
+    lines = [ln for ln in room_text.rstrip("\n").split("\n") if not ln.lstrip().startswith("sensor ")]
+    lines.append("# robot's sensors (phot set-up S1, issue #62)")
+    for i, (x, y, yaw) in enumerate(poses_per_step[0]):
+        lines.append(f"sensor {i} {x:.6f} {y:.6f} {np.degrees(yaw):.6f} 0.3")
+    for s in range(1, len(poses_per_step)):
+        for i, (x, y, yaw) in enumerate(poses_per_step[s]):
+            lines.append(f"movesensor {i} {s} {x:.6f} {y:.6f} {np.degrees(yaw):.6f}")
+    if moved_box is not None:
+        x0, y0, x1, y1 = moved_box["first"]
+        u0, v0, u1, v1 = moved_box["second"]
+        lines.append("# moved box (phot scenarios/obstacles.json, issue #48)")
+        lines.append(f"movebox moved_box {x0} {y0} {x1} {y1} 0.3")
+        lines.append(f"move moved_box {move_at} {u0} {v0} {u1} {v1}")
+    return "\n".join(lines) + "\n"

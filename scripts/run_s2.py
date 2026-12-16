@@ -154,8 +154,10 @@ def run_one(sc, model, dmap, fest, ftru, sens_poses, robot_pos, discs, robot_r, 
     static_truth = sc.static_signed_distance(grid).reshape(dmap.ny, dmap.nx) if not sc.movers else None
     gx = grid[:, 0].reshape(dmap.ny, dmap.nx)
     gy = grid[:, 1].reshape(dmap.ny, dmap.nx)
+    f_est = sample(fest, grid).reshape(dmap.ny, dmap.nx)  # the field estimate and truth on the shape grid
+    f_tru = sample(ftru, grid).reshape(dmap.ny, dmap.nx)
     rec = {"obst_err": [], "missed": 0, "near_disc_steps": 0, "delays": [], "never": 0,
-           "shape_err": [], "field_err": [], "blind": [], "bytes": [], "false_track_steps": 0, "max_tracks": 0,
+           "shape_err": [], "field_err": [], "field_near": [], "blind": [], "bytes": [], "false_track_steps": 0, "max_tracks": 0,
            "ops": []}
     entered = {}
     for k, r in enumerate(robot_pos):
@@ -206,6 +208,7 @@ def run_one(sc, model, dmap, fest, ftru, sens_poses, robot_pos, discs, robot_r, 
         robot_cells = np.hypot(gx - r[0], gy - r[1]) <= robot_r
         area = near & ~robot_cells
         rec["blind"].append(float(np.mean(~seen[area])) if area.any() else 0.0)
+        rec["field_near"].append(np.abs(f_est[area] - f_tru[area]))  # free points within 1 m (issue #62)
     rec["never"] = sum(1 for st in entered.values() if not st["done"])
     return rec
 
@@ -262,6 +265,9 @@ def main() -> int:
                         agg[key] = max(agg.get(key, 0), v)
                     else:
                         agg[key] = agg.get(key, 0) + v
+            agg["field_near"] = np.concatenate(agg["field_near"])
+            for rec in per_seed:
+                rec.pop("field_near")
             rows.append((name, scen, len(rpos), agg, per_seed))
             print(f"{name} {scen}: done")
 
@@ -279,8 +285,8 @@ def main() -> int:
              "estimator); the moved-box scenario is in the second table below.\n")
     L.append("| Path | Scenario | Steps | Obstacle error median / P95 (m) | Missed (share of disc-steps within 1 m) "
              "| Delay to within 10 cm, median / max (steps) | Discs never within 10 cm | Shape error median / P95 (m) "
-             "| Field error median / max (°C) | Blind share within 1 m, median / max | Bytes to robot per step, max |")
-    L.append("|---|---|---|---|---|---|---|---|---|---|---|")
+             "| Field error median / max (°C) | Field error within 1 m, median / P95 (°C) | Blind share within 1 m, median / max | Bytes to robot per step, max |")
+    L.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for name, scen, nsteps, g, _ in rows:
         ob = f"{np.median(g['obst_err']):.3f} / {pct(g['obst_err'], 95):.3f}" if g["obst_err"] else "—"
         miss = f"{g['missed'] / g['near_disc_steps']:.3f} ({g['missed']}/{g['near_disc_steps']})" if g["near_disc_steps"] else "—"
@@ -288,6 +294,7 @@ def main() -> int:
         L.append(f"| {name} | {scen} | {nsteps} | {ob} | {miss} | {dl} | {g['never'] if scen == 'discs' else '—'} | "
                  f"{np.median(g['shape_err']):.4f} / {pct(g['shape_err'], 95):.4f} | "
                  f"{np.median(g['field_err']):.3f} / {max(g['field_err']):.3f} | "
+                 f"{np.median(g['field_near']):.3f} / {pct(g['field_near'], 95):.3f} | "
                  f"{np.median(g['blind']):.3f} / {max(g['blind']):.3f} | {max(g['bytes'])} |")
     L.append("")
     L.append("Moved box (the room's shape changes at robot step 60; Dyne's shape solver, 8 x 4 regions as in the "
@@ -325,7 +332,9 @@ def main() -> int:
              "as missed in that step. Delay = steps from a disc coming within 1.0 m of the robot until a track is "
              "within 10 cm of it. Shape error = |Dyne's phi − true signed distance| at observed free grid points "
              "within 1.0 m whose phi is set. Blind share = share of the free grid cells within 1.0 m (outside the "
-             "robot) that no ray of the 54 sensors crossed in that step. Bytes = 8-byte header + 20 bytes per track.")
+             "robot) that no ray of the 54 sensors crossed in that step. Field error within 1 m = |estimate − truth| "
+             "at the same free grid cells, every step (added by the coordinator's decision on issue #62, the same "
+             "measure in every set-up). Bytes = 8-byte header + 20 bytes per track.")
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
