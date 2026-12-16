@@ -9,3 +9,4 @@ pass conditions.
 |---|---|
 | [s2-first-table.md](s2-first-table.md) | Set-up S2 (devices in the space only): static, discs and moved-box scenarios, three paths, 10 seeds |
 | [s2-estimator-costs.md](s2-estimator-costs.md) | Set-up S2: operations per device and bytes between devices of phot's obstacle estimator (counters checked against formulas), same runs |
+| [s1-first-table.md](s1-first-table.md) | Set-up S1 (robot alone): S1a and S1b (cloud, delays of M4), cold start and second pass, the same scenarios, paths and seeds as S2 |
