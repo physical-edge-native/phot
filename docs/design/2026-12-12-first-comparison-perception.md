@@ -124,6 +124,34 @@ measured; any change after measuring is dated and kept beside the original, as f
 - **Computation (central part = the robot in S1a, the cloud in S1b).** Dyne's shape solver: instructions per step
   from `--perf-log` (rustc pinned as in S2's cost table); phot's obstacle estimator: the counters of issue #60.
 
+## S3 details (fixed 2026-12-16, before any S3 measurement; issue #69)
+
+Level-1 choices: the recommendations of issue #69, with the coordinator's decision there (Q1–Q4 agreed; Q5 changed
+as below), all fixed before S3 is measured. Paths, scenarios, seeds and measures as in S1 and S2; the robot's sensors as in S1, the devices' as in S2.
+
+- **Room shape (Q1).** The devices' map only, exactly as in S2; the robot computes no shape. Fusing the robot's
+  readings into the devices' map would need a method that no set-up has yet.
+- **Obstacles, S3-i (Q2).** The robot runs phot's estimator on its own six sensors, with the devices' map as the
+  free-space reference.
+- **Obstacles, S3-ii (Q3).** The devices run the estimator on their 54 sensors and send their tracks, as in S2; the
+  robot runs the same estimator on its own readings within 0.5 m of its centre (half the 1.0 m radius of the
+  measures). The robot's estimate is its own tracks, plus the devices' tracks farther than 0.3 m from every one of
+  its own tracks (a fixed rule, not tuned).
+- **Field (Q4).** The devices' field, as in S2, so S3's field is the same as S2's by construction; the robot's own
+  thermometer is not fused (a limit: no method for a moving thermometer yet).
+- **Delay (Q5, changed by the coordinator).** S3 is reported at d = 0, labelled **ideal** (the devices' estimate
+  reaches the robot in the same step, the most favourable case for S3), and at the same d values and link model as
+  S1b (d = 2, 3, 9, 12 steps, M4): at robot step k the robot has the devices' map, tracks and rays of step k − d
+  and its own of step k. Before step d it has only what the devices sent before the run (the map, as in S2) and its
+  own readings. H2 and H3 compare S3 with S1b only at equal d.
+- **Blind spots (Q5).** Free cells within 1.0 m that no ray of the robot's sensors (step k) or the devices' sensors
+  (step k − d) crossed.
+- **Data (Q5, changed by the coordinator).** From the devices to the robot: the map by rules (a) and (b) of issue
+  #67 (5 mm tolerance), plus the tracks in S3-ii (8 + 20 bytes each). **The robot sends nothing**: a design choice
+  of this first S3, and a limit — the robot's range readings do not improve the devices' map. A variant in which the
+  robot sends its readings to the devices can come later, as its own dated issue.
+- **Computation (central part = the robot).** The robot's estimator operations (counters of issue #60); in S3-ii
+  the devices' estimator as in `s2-estimator-costs.md`, and Dyne's solvers on the devices as in `s2-costs.md`.
 ## Map traffic, counted by one rule (fixed 2026-12-16, before running; issue #67)
 
 The first rows count S1b's downlink as every changed map value per step, but S2's map once before the run; those
