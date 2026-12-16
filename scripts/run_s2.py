@@ -16,11 +16,13 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from phot.dynemap import UNSET, DyneMap  # noqa: E402
+import os  # noqa: E402
+
+from phot.dynemap import UNSET, DyneMap, read_snapshot_csv  # noqa: E402
 from phot.field import read_dyne_field, sample, truth_field  # noqa: E402
 from phot.obstacles import ObstacleParams, Tracker, detect, readings_to_points  # noqa: E402
 from phot.paths import load_paths, positions  # noqa: E402
-from phot.scenarios import STEP_S, disc_trajectories, load_obstacles  # noqa: E402
+from phot.scenarios import STEP_S, disc_trajectories, load_obstacles, moved_box_scene_text, scene_with_box  # noqa: E402
 from phot.scene import load_scene  # noqa: E402
 from phot.sensors import SensorModel, read_many, zone_offsets  # noqa: E402
 
@@ -28,6 +30,56 @@ NEAR_M = 1.0  # "within 1.0 m of the robot"
 BOUND_OBST_M = 0.10  # M2
 TRACK_BYTES = 4 * 5  # x, y, vx, vy, r as float32 per track
 HEADER_BYTES = 8  # step number and count
+WARMUP = 40  # Dyne steps with the box at its first place before the robot starts (the tutorial runs 40 steps)
+BOX_NEAR_M = 0.3
+BOUND_SHAPE_P95_M = 0.02  # M2
+
+
+def moved_box_maps(room_text, cfgo, like, nsteps):
+    """Dyne's shape solver on the moved-box scene (8 x 4, as the tutorial), one map per robot step."""
+    out = ROOT / "target" / "s2-moved-box"
+    snap = out / "snap"
+    scene_text = moved_box_scene_text(room_text, cfgo, WARMUP)
+    key = out / "scene.txt"
+    total = WARMUP + nsteps
+    if not (key.exists() and key.read_text(encoding="utf-8") == scene_text
+            and (snap / f"shape_step{total:05d}.csv").exists()):
+        snap.mkdir(parents=True, exist_ok=True)
+        key.write_text(scene_text, encoding="utf-8")
+        exe = ".exe" if os.name == "nt" else ""
+        dyne = ROOT / "third_party" / "dyne"
+        cmd = [str(dyne / "target" / "release" / f"dyne-sim2d{exe}"),
+               "--wasm", str(dyne / "crates/sdf2d-grid-actor/target/wasm32-unknown-unknown/release/sdf2d_grid_actor.wasm"),
+               "--scene", str(key), "--steps", str(total), "--px", "8", "--py", "4", "--h", "0.025", "--zones", "64",
+               "--fov-deg", "60", "--noise-m", "0.002", "--snapshot-every", "1", "--snapshot-dir", str(snap)]
+        log = subprocess.run(cmd, cwd=dyne, capture_output=True, text=True)
+        (out / "log.txt").write_text(log.stdout + log.stderr, encoding="utf-8")
+        if log.returncode != 0 or "PASS (bit-exact)" not in log.stdout:
+            raise SystemExit(f"dyne-sim2d failed on the moved-box scene, see {out / 'log.txt'}")
+    # map at robot step k = Dyne's shape after its step WARMUP + k + 1
+    return [read_snapshot_csv(snap / f"shape_step{WARMUP + k + 1:05d}.csv", like) for k in range(nsteps)]
+
+
+def box_delay(maps, scene_box, cfgo):
+    """Steps after the move until the 95th-percentile |phi - truth| at observed points within BOX_NEAR_M of either
+    box place is at most BOUND_SHAPE_P95_M; None if never within the run."""
+    b = cfgo["moved_box"]
+    move = int(b["move_step"])
+    grid = maps[0].grid_points()
+    rects = [b["first"], b["second"]]
+    d = np.full(len(grid), np.inf)
+    for x0, y0, x1, y1 in rects:
+        dx = np.maximum(np.maximum(x0 - grid[:, 0], grid[:, 0] - x1), 0.0)
+        dy = np.maximum(np.maximum(y0 - grid[:, 1], grid[:, 1] - y1), 0.0)
+        d = np.minimum(d, np.hypot(dx, dy))
+    near = (d <= BOX_NEAR_M).reshape(maps[0].ny, maps[0].nx)
+    for k in range(move, len(maps)):
+        truth = scene_box.at_step(k).static_signed_distance(grid).reshape(maps[0].ny, maps[0].nx)
+        m = maps[k]
+        sel = near & m.observed & (m.phi < UNSET)
+        if sel.any() and np.percentile(np.abs(m.phi[sel] - truth[sel]), 95) <= BOUND_SHAPE_P95_M:
+            return k - move
+    return None
 
 
 def seen_cells(frames, poses, model, step, nx, ny, x0, y0):
@@ -49,26 +101,33 @@ def seen_cells(frames, poses, model, step, nx, ny, x0, y0):
     return seen
 
 
-def run_one(sc, model, dmap, fest, ftru, sens_poses, robot_pos, discs, robot_r, seed, params):
+def run_one(sc, model, dmap, fest, ftru, sens_poses, robot_pos, discs, robot_r, seed, params, maps=None):
     rng = np.random.default_rng(10_000 + seed)
     tracker = Tracker(params)
     grid = dmap.grid_points()
-    truth_sd = sc.static_signed_distance(grid).reshape(dmap.ny, dmap.nx)
+    static_truth = sc.static_signed_distance(grid).reshape(dmap.ny, dmap.nx) if not sc.movers else None
     gx = grid[:, 0].reshape(dmap.ny, dmap.nx)
     gy = grid[:, 1].reshape(dmap.ny, dmap.nx)
-    phi_ok = dmap.observed & (dmap.phi < UNSET)
     rec = {"obst_err": [], "missed": 0, "near_disc_steps": 0, "delays": [], "never": 0,
-           "shape_err": [], "field_err": [], "blind": [], "bytes": []}
+           "shape_err": [], "field_err": [], "blind": [], "bytes": [], "false_track_steps": 0, "max_tracks": 0}
     entered = {}
     for k, r in enumerate(robot_pos):
+        sck = sc.at_step(k) if sc.movers else sc
+        if maps is not None:
+            dmap = maps[k]
+        truth_sd = static_truth if static_truth is not None else sck.static_signed_distance(grid).reshape(dmap.ny, dmap.nx)
+        phi_ok = dmap.observed & (dmap.phi < UNSET)
         circles = [(t[k][0], t[k][1], 0.2) for t in discs] + [(r[0], r[1], robot_r)]
-        now = sc.with_circles(circles)
+        now = sck.with_circles(circles)
         frames = read_many(now, model, sens_poses, rng)
         pts, src = readings_to_points(frames, sens_poses, model)
         keep = np.linalg.norm(pts - r, axis=1) > robot_r + 0.05  # the robot's own position is known
         det = detect(pts[keep], src[keep], dmap.free_distance, params)
         tracks = tracker.step(det, STEP_S)
         rec["bytes"].append(HEADER_BYTES + TRACK_BYTES * len(tracks))
+        rec["max_tracks"] = max(rec["max_tracks"], len(tracks))
+        if not discs and tracks:
+            rec["false_track_steps"] += 1
         # obstacles within 1 m
         for i, t in enumerate(discs):
             c = t[k]
@@ -129,18 +188,26 @@ def main() -> int:
     rows = []
     for name in a.paths.split(","):
         rpos = positions(cfgp["paths"][name], cfgp["speed_m_per_s"], cfgp["step_s"])
-        for scen in ("static", "discs"):
+        for scen in ("static", "discs", "moved_box"):
             agg = {}
             per_seed = []
+            maps = None
+            scs = sc
+            if scen == "moved_box":
+                scs = scene_with_box(sc, cfgo)
+                maps = moved_box_maps((ROOT / cfgp["room"]).read_text(encoding="utf-8"), cfgo, dmap, len(rpos))
+                agg["box_delay"] = box_delay(maps, scs, cfgo)
             for seed in seeds:
                 discs = disc_trajectories(sc, cfgp["devices"], cfgo, seed) if scen == "discs" else []
                 discs = [np.vstack([t, np.repeat(t[-1:], max(0, len(rpos) - len(t)), axis=0)]) for t in discs]
-                rec = run_one(sc, model, dmap, fest, ftru, sens_poses, rpos, discs, cfgp["robot_radius_m"], seed,
-                              params)
+                rec = run_one(scs, model, dmap, fest, ftru, sens_poses, rpos, discs, cfgp["robot_radius_m"], seed,
+                              params, maps)
                 per_seed.append(rec)
                 for key, v in rec.items():
                     if isinstance(v, list):
                         agg.setdefault(key, []).extend(v)
+                    elif key == "max_tracks":
+                        agg[key] = max(agg.get(key, 0), v)
                     else:
                         agg[key] = agg.get(key, 0) + v
             rows.append((name, scen, len(rpos), agg, per_seed))
@@ -169,6 +236,18 @@ def main() -> int:
                  f"{np.median(g['shape_err']):.4f} / {pct(g['shape_err'], 95):.4f} | "
                  f"{np.median(g['field_err']):.3f} / {max(g['field_err']):.3f} | "
                  f"{np.median(g['blind']):.3f} / {max(g['blind']):.3f} | {max(g['bytes'])} |")
+    L.append("")
+    L.append("Moved box (the room's shape changes at robot step 60; Dyne's shape solver, 8 x 4 regions as in the "
+             f"tutorial, after {WARMUP} warm-up steps with the box at its first place; Dyne's default seed, so the "
+             "shape part is the same for all seeds):\n")
+    L.append("| Path | Steps until the map shows the move (95th-percentile error within 0.3 m of the box ≤ 2 cm) "
+             "| Steps with a false track (no disc exists), all seeds | Most tracks in one step |")
+    L.append("|---|---|---|---|")
+    for name, scen, nsteps, g, _ in rows:
+        if scen != "moved_box":
+            continue
+        bd = "not within the run" if g["box_delay"] is None else str(g["box_delay"])
+        L.append(f"| {name} | {bd} | {g['false_track_steps']} of {nsteps * len(seeds)} | {g['max_tracks']} |")
     L.append("")
     L.append(f"Sent once before the run: the shape map, {map_bytes} bytes (float32 per observed grid point and a "
              f"one-bit observed mask), and the field, {field_bytes} bytes (float32 per grid point).\n")
