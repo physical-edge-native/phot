@@ -22,6 +22,7 @@ from phot.dynemap import UNSET, DyneMap, read_snapshot_csv  # noqa: E402
 from phot.field import read_dyne_field, sample, truth_field  # noqa: E402
 from phot.obstacles import ObstacleParams, Tracker, detect, drop_near, readings_to_points  # noqa: E402
 from phot.opcount import STAGES, Ops, formula  # noqa: E402
+from phot.perseed import dump, stats  # noqa: E402
 from phot.paths import load_paths, positions  # noqa: E402
 from phot.scenarios import STEP_S, disc_trajectories, load_obstacles, moved_box_scene_text, scene_with_box  # noqa: E402
 from phot.scene import load_scene  # noqa: E402
@@ -241,6 +242,7 @@ def main() -> int:
     field_bytes = 4 * fest["T"].size
 
     rows = []
+    perseed = []
     for name in a.paths.split(","):
         rpos = positions(cfgp["paths"][name], cfgp["speed_m_per_s"], cfgp["step_s"])
         for scen in ("static", "discs", "moved_box"):
@@ -258,6 +260,8 @@ def main() -> int:
                 rec = run_one(scs, model, dmap, fest, ftru, sens_poses, rpos, discs, cfgp["robot_radius_m"], seed,
                               params, maps)
                 per_seed.append(rec)
+                perseed.append({"setup": "S2", "path": name, "scenario": scen, "seed": seed, "d": 0,
+                                **stats(rec, bytes_key="bytes")})
                 for key, v in rec.items():
                     if isinstance(v, list):
                         agg.setdefault(key, []).extend(v)
@@ -338,6 +342,7 @@ def main() -> int:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
+    dump(ROOT / "target" / "perseed" / "s2.json", perseed)
     E = estimator_costs(rows, dyne, seeds, map_bytes)
     Path(a.ops_out).write_text("\n".join(E) + "\n", encoding="utf-8")
     print("\n".join(E))

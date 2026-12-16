@@ -35,6 +35,7 @@ from phot.dynemap import UNSET, DyneMap, read_snapshot_csv  # noqa: E402
 from phot.field import sample, truth_field  # noqa: E402
 from phot.obstacles import ObstacleParams, Tracker, detect, readings_to_points  # noqa: E402
 from phot.opcount import Ops, formula  # noqa: E402
+from phot.perseed import dump, stats  # noqa: E402
 from phot.paths import headings, load_paths, positions  # noqa: E402
 from phot.scenarios import STEP_S, disc_trajectories, load_obstacles, robot_scene_text, scene_with_box  # noqa: E402
 from phot.scene import load_scene  # noqa: E402
@@ -198,6 +199,7 @@ def main() -> int:
     ftru = truth_field(ROOT / cfgp["room"])
 
     rows = []
+    perseed = []
     for name in a.paths.split(","):
         poly = np.asarray(cfgp["paths"][name], dtype=np.float64)
         rpos = positions(poly, cfgp["speed_m_per_s"], cfgp["step_s"])
@@ -223,6 +225,11 @@ def main() -> int:
                     discs = disc_trajectories(sc, cfgp["devices"], cfgo, seed) if scen == "discs" else []
                     discs = [np.vstack([t, np.repeat(t[-1:], max(0, len(rpos) - len(t)), axis=0)]) for t in discs]
                     recs = run_one(scs, model, maps, truths, ftru, rpos, rhd, discs, cfgp["robot_radius_m"], seed, params)
+                    for lag, rec in recs.items():
+                        perseed.append({"setup": "S1a" if lag == 0 else "S1b", "path": name, "scenario": scen,
+                                        "start": start, "seed": seed, "d": lag,
+                                        **stats(rec, ops_key="est_ops" if lag == 0 else None,
+                                                bytes_key="bytes_down" if lag else None)})
                     for lag, rec in recs.items():
                         g = agg[lag]
                         for key, v in rec.items():
@@ -327,6 +334,7 @@ def main() -> int:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
+    dump(ROOT / "target" / "perseed" / "s1.json", perseed)
     C = costs_table(rows, dyne, seeds)
     Path(a.costs_out).write_text("\n".join(C) + "\n", encoding="utf-8")
     print("\n".join(C))
