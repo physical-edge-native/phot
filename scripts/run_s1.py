@@ -95,15 +95,17 @@ def run_one(sc, model, maps, truths, ftru, robot_pos, robot_hd, discs, robot_r, 
         pts, src = readings_to_points(frames, poses, model)
         det = detect(pts, src, maps[k].free_distance, params)
         hist.append((tracker.step(det, STEP_S), frames, poses))
-    field_err = []
+    field_err, reading = [], []
     for r in robot_pos:
         t = float(sample(ftru, r[None])[0])
-        field_err.append(abs(round(t + float(trng.normal(0.0, THERMO_SIGMA_C)), 2) - t))
+        reading.append(round(t + float(trng.normal(0.0, THERMO_SIGMA_C)), 2))
+        field_err.append(abs(reading[-1] - t))
+    f_tru = sample(ftru, grid).reshape(ny, nx)
 
     recs = {}
     for lag in (0,) + LAGS:
         rec = {"obst_err": [], "missed": 0, "near_disc_steps": 0, "delays": [], "never": 0, "shape_err": [],
-               "unobserved": [], "blind": [], "bytes_down": [], "false_track_steps": 0, "max_tracks": 0,
+               "unobserved": [], "blind": [], "field_near": [], "bytes_down": [], "false_track_steps": 0, "max_tracks": 0,
                "field_err": field_err}
         entered = {}
         for k, r in enumerate(robot_pos):
@@ -135,6 +137,8 @@ def run_one(sc, model, maps, truths, ftru, robot_pos, robot_hd, discs, robot_r, 
             truth_sd = truths[k]
             near = (np.hypot(gx - r[0], gy - r[1]) <= NEAR_M) & (truth_sd > 0)
             robot_cells = np.hypot(gx - r[0], gy - r[1]) <= robot_r
+            if lag == 0:  # its own reading of this step held constant over the free points within 1 m (#62)
+                rec["field_near"].append(np.abs(reading[k] - f_tru[near & ~robot_cells]))
             if j >= 0:
                 m = maps[j]
                 sel = near & m.observed & (m.phi < UNSET)
@@ -207,6 +211,7 @@ def main() -> int:
                                 g[key] = g.get(key, 0) + v
                 for g in agg.values():
                     g["shape_err"] = np.concatenate(g["shape_err"])
+                    g["field_near"] = np.concatenate(g["field_near"]) if g["field_near"] else np.zeros(0)
                 rows.append((name, start, scen, len(rpos), agg))
                 print(f"{name} {start} {scen}: done")
 
@@ -222,9 +227,9 @@ def main() -> int:
          "S1a (computed on the robot, no delay):\n",
          "| Path | Start | Scenario | Steps | Obstacle error median / P95 (m) | Missed (share of disc-steps within 1 m) "
          "| Delay to within 10 cm, median / max (steps) | Discs never within 10 cm | Shape error median / P95 (m) "
-         "| Unobserved share within 1 m, median / max | Field error median / max (°C) ² | Blind share within 1 m, "
-         "median / max |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         "| Unobserved share within 1 m, median / max | Field error median / max (°C) ² | Field error within 1 m, "
+         "median / P95 (°C) ³ | Blind share within 1 m, median / max |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, start, scen, nsteps, agg in rows:
         g = agg[0]
         ob = f"{np.median(g['obst_err']):.3f} / {pct(g['obst_err'], 95):.3f}" if g["obst_err"] else "—"
@@ -236,10 +241,14 @@ def main() -> int:
                  f"{np.median(g['shape_err']):.4f} / {pct(g['shape_err'], 95):.4f} | "
                  f"{np.median(g['unobserved']):.3f} / {max(g['unobserved']):.3f} | "
                  f"{np.median(g['field_err']):.3f} / {max(g['field_err']):.3f} | "
+                 f"{np.median(g['field_near']):.3f} / {pct(g['field_near'], 95):.3f} | "
                  f"{np.median(g['blind']):.3f} / {max(g['blind']):.3f} |")
     L.append("")
     L.append("² The robot's own thermometer at its own position: this measure favours S1 by construction (design "
-             "record, S1 details); its error is the thermometer's own (σ 0.1 °C, rounded to 0.01 °C).\n")
+             "record, S1 details); its error is the thermometer's own (σ 0.1 °C, rounded to 0.01 °C). ³ The same measure "
+             "as in S2 (free grid cells within 1 m, outside the robot); the robot holds its own reading of that step "
+             "constant over them (coordinator's decision on issue #62, fixed before measuring). The robot's thermometer "
+             "is on the robot, so S1b has the same field values.\n")
     L.append("S1b (computed in the cloud; the robot has the estimate of step k − d at step k, d from M4). Sent up: "
              f"the six frames in Dyne's wire format, {6 * FRAME_BYTES} bytes per step. Sent down: tracks (8 + 20 bytes "
              "each) and the map points changed since the last step (8 bytes each). Before step d the robot has no "
