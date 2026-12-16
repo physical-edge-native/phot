@@ -8,3 +8,5 @@ pass conditions.
 | Table | What it covers |
 |---|---|
 | [s2-first-table.md](s2-first-table.md) | Set-up S2 (devices in the space only): static, discs and moved-box scenarios, three paths, 10 seeds |
+| [s2-costs.md](s2-costs.md) | Set-up S2: computation per device (measured instructions and model operations) and bytes between devices, for Dyne's shape and heat solvers, 3 x 3 and 8 x 4 |
+| [s2-estimator-costs.md](s2-estimator-costs.md) | Set-up S2: operations per device and bytes between devices of phot's obstacle estimator (counters checked against formulas), same runs |
