@@ -104,6 +104,15 @@ measured; any change after measuring is dated and kept beside the original, as f
   reading, with the tutorial's thermometer error (normal, σ 0.1 °C, rounded to 0.01 °C; seeded per seed). The
   field measure as fixed (error at the robot's position) therefore favours S1 by construction; this is stated beside
   the number, and the measure is not changed. Thermometer response time is not modelled (a limit).
+- **Field near the robot (added 2026-12-16 by the coordinator's decision on issue #62, before it was measured in any
+  set-up).** For every set-up (S1, S2, S3) and unchanged between them: absolute temperature error at the free grid
+  points (2.5 cm grid, true signed distance > 0) within 1.0 m of the robot, the radius used for blind share; median
+  and 95th percentile along the path. S2 and S3 use their field estimate at those points; in S1 the robot
+  extrapolates from its own reading by the simplest rule, **its reading of that step held constant** over the
+  points. The measure at the robot's own position is kept beside it.
+- **Equal sensor conditions (pena-meta decision of 2026-12-11 on vision).** In S1 the robot carries six planar range
+  sensors and one thermometer, no camera; S1 and S2 use the same sensor types and the same models (range: 64 zones,
+  60°, 4 m, 2 mm noise; thermometer: σ 0.1 °C, rounded to 0.01 °C). Only their number and placement differ.
 - **Data sent in S1b (Q3).** Up: the robot's raw frames in Dyne's wire format (24-byte header, 8 bytes, then 16
   bytes per zone: 1,056 bytes per sensor frame, 6,336 bytes per step). Down: the obstacle list in S2's format
   (8-byte header, 20 bytes per track) plus the map points that changed since the last step (4 bytes float32 and a
