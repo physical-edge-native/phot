@@ -108,7 +108,7 @@ def main() -> int:
          "device with the most instructions in that step (gal's definition, found by measurement). Measured: "
          "instructions of each node's step (wasmi fuel, dyne#376; one unit per basic WebAssembly instruction, more for "
          "calls, memory and copies). Model: dyne-split's 10 operations per grid point for the heat solver; dyne-split "
-         "has no model for the shape solver. Not yet counted: phot's obstacle estimator (its own issue).\n",
+         "has no model for the shape solver. phot's obstacle estimator is counted in `s2-estimator-costs.md` (#60).\n",
          f"Instruction counts depend on the compiled WebAssembly, so on the compiler: built with {rustc} (pinned in "
          "CI). The same counts came out on Linux, macOS and Windows, although the component files differ "
          "byte for byte between machines (they embed build paths), so their checksums are printed by this "

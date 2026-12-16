@@ -20,7 +20,8 @@ import os  # noqa: E402
 
 from phot.dynemap import UNSET, DyneMap, read_snapshot_csv  # noqa: E402
 from phot.field import read_dyne_field, sample, truth_field  # noqa: E402
-from phot.obstacles import ObstacleParams, Tracker, detect, readings_to_points  # noqa: E402
+from phot.obstacles import ObstacleParams, Tracker, detect, drop_near, readings_to_points  # noqa: E402
+from phot.opcount import STAGES, Ops, formula  # noqa: E402
 from phot.paths import load_paths, positions  # noqa: E402
 from phot.scenarios import STEP_S, disc_trajectories, load_obstacles, moved_box_scene_text, scene_with_box  # noqa: E402
 from phot.scene import load_scene  # noqa: E402
@@ -33,6 +34,9 @@ HEADER_BYTES = 8  # step number and count
 WARMUP = 40  # Dyne steps with the box at its first place before the robot starts (the tutorial runs 40 steps)
 BOX_NEAR_M = 0.3
 BOUND_SHAPE_P95_M = 0.02  # M2
+SENSORS_PER_DEVICE = 6  # sensor ids 6k .. 6k + 5 are on device k (the tutorial's scene)
+POINT_BYTES = 8  # float32 x, y per valid reading sent to the gathering device
+MSG_HEADER_BYTES = 8
 
 
 def moved_box_maps(room_text, cfgo, like, nsteps):
@@ -126,6 +130,23 @@ def seen_cells(frames, poses, model, step, nx, ny, x0, y0):
     return seen
 
 
+def step_costs(ops, frames):
+    """Placement in S2 (issue #60): stage 1 (readings to points) on each sensor's own device; stages 2-5 on one
+    gathering device that keeps a copy of the whole shape map. Largest device = stages 2-5 plus the largest per-device
+    stage 1, an upper bound whichever device gathers."""
+    ndev = len(frames) // SENSORS_PER_DEVICE
+    dev_ops = [0] * ndev
+    dev_pts = [0] * ndev
+    for f, n in ops.per_unit.items():
+        dev_ops[f // SENSORS_PER_DEVICE] += n
+    for f, d in enumerate(frames):
+        dev_pts[f // SENSORS_PER_DEVICE] += int(np.count_nonzero(~np.isnan(d)))
+    gather = sum(ops.count[s] for s in STAGES[1:])
+    return {"total": ops.total(), "stages": dict(ops.count), "largest": gather + max(dev_ops),
+            "bytes": ndev * MSG_HEADER_BYTES + POINT_BYTES * sum(dev_pts),
+            "bytes_one": MSG_HEADER_BYTES + POINT_BYTES * max(dev_pts), "candidates": ops.candidates}
+
+
 def run_one(sc, model, dmap, fest, ftru, sens_poses, robot_pos, discs, robot_r, seed, params, maps=None):
     rng = np.random.default_rng(10_000 + seed)
     tracker = Tracker(params)
@@ -134,7 +155,8 @@ def run_one(sc, model, dmap, fest, ftru, sens_poses, robot_pos, discs, robot_r, 
     gx = grid[:, 0].reshape(dmap.ny, dmap.nx)
     gy = grid[:, 1].reshape(dmap.ny, dmap.nx)
     rec = {"obst_err": [], "missed": 0, "near_disc_steps": 0, "delays": [], "never": 0,
-           "shape_err": [], "field_err": [], "blind": [], "bytes": [], "false_track_steps": 0, "max_tracks": 0}
+           "shape_err": [], "field_err": [], "blind": [], "bytes": [], "false_track_steps": 0, "max_tracks": 0,
+           "ops": []}
     entered = {}
     for k, r in enumerate(robot_pos):
         sck = sc.at_step(k) if sc.movers else sc
@@ -145,10 +167,14 @@ def run_one(sc, model, dmap, fest, ftru, sens_poses, robot_pos, discs, robot_r, 
         circles = [(t[k][0], t[k][1], 0.2) for t in discs] + [(r[0], r[1], robot_r)]
         now = sck.with_circles(circles)
         frames = read_many(now, model, sens_poses, rng)
-        pts, src = readings_to_points(frames, sens_poses, model)
-        keep = np.linalg.norm(pts - r, axis=1) > robot_r + 0.05  # the robot's own position is known
-        det = detect(pts[keep], src[keep], dmap.free_distance, params)
-        tracks = tracker.step(det, STEP_S)
+        ops = Ops()
+        pts, src = readings_to_points(frames, sens_poses, model, ops)
+        pts, src = drop_near(pts, src, r, robot_r + 0.05, ops)  # the robot's own position is known
+        det = detect(pts, src, dmap.free_distance, params, ops)
+        tracks = tracker.step(det, STEP_S, ops)
+        if formula(ops) != ops.count:
+            raise SystemExit(f"operation counters and formulas disagree at step {k}: {ops.count} vs {formula(ops)}")
+        rec["ops"].append(step_costs(ops, frames))
         rec["bytes"].append(HEADER_BYTES + TRACK_BYTES * len(tracks))
         rec["max_tracks"] = max(rec["max_tracks"], len(tracks))
         if not discs and tracks:
@@ -193,6 +219,7 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "docs" / "results" / "s2-first-table.md"))
+    ap.add_argument("--ops-out", default=str(ROOT / "docs" / "results" / "s2-estimator-costs.md"))
     ap.add_argument("--seeds", default="0-9")
     ap.add_argument("--paths", default="P1,P2,P3")
     a = ap.parse_args()
@@ -247,8 +274,9 @@ def main() -> int:
              "Written by an AI assistant (Claude Code). S2: only the 54 sensors of the 9 devices in the space sense; "
              "the devices compute the room's shape (Dyne's shape solver), the field (Dyne's heat model on the 12 "
              "thermometers) and the moving obstacles (phot's estimator), and hand them to the robot. Values are "
-             "measured as they are; the bounds are those of the design record (M2). Not yet counted: computation "
-             "per device and data between devices (their own issues); the moved-box scenario is in the second table below.\n")
+             "measured as they are; the bounds are those of the design record (M2). Computation per device and data "
+             "between devices: `s2-costs.md` (Dyne's solvers) and `s2-estimator-costs.md` (phot's obstacle "
+             "estimator); the moved-box scenario is in the second table below.\n")
     L.append("| Path | Scenario | Steps | Obstacle error median / P95 (m) | Missed (share of disc-steps within 1 m) "
              "| Delay to within 10 cm, median / max (steps) | Discs never within 10 cm | Shape error median / P95 (m) "
              "| Field error median / max (°C) | Blind share within 1 m, median / max | Bytes to robot per step, max |")
@@ -301,7 +329,52 @@ def main() -> int:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
+    E = estimator_costs(rows, dyne, seeds, map_bytes)
+    Path(a.ops_out).write_text("\n".join(E) + "\n", encoding="utf-8")
+    print("\n".join(E))
     return 0
+
+
+def estimator_costs(rows, dyne, seeds, map_bytes):
+    E = ["# Set-up S2: operations of phot's obstacle estimator, per device\n",
+         f"Generated by `scripts/run_s2.py` with dyne `{dyne}`, seeds {seeds[0]}–{seeds[-1]}, on the same runs as "
+         "`s2-first-table.md`; CI regenerates it and fails if it differs. Written by an AI assistant (Claude Code). "
+         "Issue #60; method as decided on #52 (counters plus formulas). Every step, the counters inside the "
+         "estimator (`phot/obstacles.py`) and the closed-form formulas (`phot/opcount.py`) are checked to agree "
+         "exactly; the run stops if they do not.\n",
+         "One operation = one floating-point add, subtract, multiply, divide, negation, comparison, square root, "
+         "sine or cosine (a stated convention, not a cycle count; integer bookkeeping and memory reads are not "
+         "counted). Stages: 1 readings to points, 2 free-space check (the robot's own body, then the shape map), "
+         "3 clustering, 4 circle fit, 5 tracking.\n",
+         "Placement (a level-0 choice in #60): stage 1 runs on the device that owns the sensor; stages 2–5 on one "
+         "gathering device that keeps a copy of the whole shape map. The robot runs none of it, so the central part "
+         "is 0. Largest device = stages 2–5 plus the largest per-device stage 1, an upper bound whichever device "
+         "gathers. Bytes between devices = each of the 9 devices sends an 8-byte header and 8 bytes (float32 x, y) "
+         "per valid reading to the gathering device; the gathering device's own readings are counted too, so this "
+         "is an upper bound.\n",
+         "| Path | Scenario | Operations per step: total / central / largest device, mean (max) | Share by stage "
+         "1 / 2 / 3 / 4 / 5 (of all operations) | Candidate points per step, mean / max | Bytes between devices per "
+         "step: total, mean (max) / most from one device (max) |",
+         "|---|---|---|---|---|---|"]
+    for name, scen, _, g, _ in rows:
+        o = g["ops"]
+        tot = np.array([x["total"] for x in o], dtype=float)
+        lg = np.array([x["largest"] for x in o], dtype=float)
+        st = np.array([[x["stages"][s] for s in STAGES] for x in o], dtype=float).sum(axis=0)
+        share = " / ".join(f"{v / st.sum():.2f}" for v in st)
+        cand = np.array([x["candidates"] for x in o])
+        by = np.array([x["bytes"] for x in o], dtype=float)
+        E.append(f"| {name} | {scen} | {tot.mean():,.0f} ({tot.max():,.0f}) / 0 / {lg.mean():,.0f} ({lg.max():,.0f}) "
+                 f"| {share} | {cand.mean():.1f} / {cand.max()} | {by.mean():,.0f} ({by.max():,.0f}) / "
+                 f"{max(x['bytes_one'] for x in o)} |")
+    mmax = max(x["candidates"] for _, _, _, g, _ in rows for x in g["ops"])
+    E.append("")
+    E.append(f"Memory on the gathering device: the copy of the shape map, {map_bytes} bytes (as sent to the robot), "
+             "plus, in this implementation, the pairwise arrays of the clustering, 9 bytes per pair of candidate "
+             f"points (float64 squared distance and a one-byte flag): at most {mmax} candidates, so "
+             f"{9 * mmax * mmax:,} bytes. A device implementation need not keep the n x n arrays. The other devices "
+             "hold only their own readings.")
+    return E
 
 
 if __name__ == "__main__":
