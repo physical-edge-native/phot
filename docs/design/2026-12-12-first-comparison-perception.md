@@ -85,6 +85,36 @@ CI. Each scenario runs for 150 steps (10 s) with the 10 seeds of M1.
   0.15 m from the robot's three paths (beyond its radius) and 0.05 m from the devices. A place between paths P1
   and P2 was tried first and left out: the strip between them is too narrow for a box with that clearance.
 
+## S1 details (fixed 2026-12-16, before any S1 measurement; issue #62)
+
+Level-1 choices, taken with the recommendations of issue #62 (the coordinator can overrule them there before S1 is
+measured; any change after measuring is dated and kept beside the original, as for the moved box).
+
+- **Sensors and scene.** The robot carries six range sensors at its centre, evenly spaced in yaw from its heading
+  (`phot.sensors.robot_sensor_poses`), with the devices' model (64 zones, 60°, 4 m, 2 mm). Its own disc is left out
+  of its own rays (in S2 the devices do see it). Dyne's shape solver runs on one region (1 × 1) with the six sensors
+  as `movesensor` lines, one pose per step; Dyne's scene for S1 has no device sensors.
+- **What the robot knows at the start (Q1).** Main row **(A) cold start**: the map holds only what the robot's own
+  sensors have seen along the path so far. Second row **(B) second pass**: the robot runs the same path twice; only
+  the second pass is scored, so the map starts from its own first pass (S2's counterpart is the tutorial's 40
+  warm-up steps). A map given from outside is not "robot alone" and is left out. Shape error is scored, as in S2,
+  at observed grid points only; beside it, the share of the free area within 1.0 m that the map has not yet
+  observed is reported, so a cold start is not flattered by scoring only what it has seen.
+- **Field (Q2).** The robot alone has one thermometer, on itself; its estimate at its own position is its own
+  reading, with the tutorial's thermometer error (normal, σ 0.1 °C, rounded to 0.01 °C; seeded per seed). The
+  field measure as fixed (error at the robot's position) therefore favours S1 by construction; this is stated beside
+  the number, and the measure is not changed. Thermometer response time is not modelled (a limit).
+- **Data sent in S1b (Q3).** Up: the robot's raw frames in Dyne's wire format (24-byte header, 8 bytes, then 16
+  bytes per zone: 1,056 bytes per sensor frame, 6,336 bytes per step). Down: the obstacle list in S2's format
+  (8-byte header, 20 bytes per track) plus the map points that changed since the last step (4 bytes float32 and a
+  4-byte index each). S1a sends nothing.
+- **Delay in S1b.** The robot uses the cloud's estimate of step k − d, with d from M4 (2 and 3 steps in the main
+  cases, 9 and 12 in the stress cases); the delay measures count from the change to the estimate reaching the robot.
+- **Scenarios.** As in S2: the map for the static and discs scenarios is computed without the discs (Dyne's scene
+  has no moving discs); in the moved-box scenario Dyne's scene has the box, which moves at robot step 60.
+- **Computation (central part = the robot in S1a, the cloud in S1b).** Dyne's shape solver: instructions per step
+  from `--perf-log` (rustc pinned as in S2's cost table); phot's obstacle estimator: the counters of issue #60.
+
 ## Estimation methods
 
 All set-ups use the **same estimators**, so that only where they run and which sensors feed them changes:
