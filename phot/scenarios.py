@@ -78,3 +78,13 @@ def scene_with_box(scene: Scene, cfg: dict) -> Scene:
     sc = Scene(scene.room, list(scene.polys), list(scene.circles), list(scene.sensors), dict(scene.movers))
     sc.movers["moved_box"] = [(0, rect(b["first"])), (int(b["move_step"]), rect(b["second"]))]
     return sc
+
+
+def moved_box_scene_text(room_text: str, cfg: dict, warmup: int) -> str:
+    """Dyne scene text for the moved-box scenario: the room's own lines plus the box, moved at warmup + move_step."""
+    b = cfg["moved_box"]
+    x0, y0, x1, y1 = b["first"]
+    u0, v0, u1, v1 = b["second"]
+    return (room_text.rstrip("\n") + "\n# moved box (phot scenarios/obstacles.json, issue #48)\n"
+            f"movebox moved_box {x0} {y0} {x1} {y1} 0.3\n"
+            f"move moved_box {warmup + int(b['move_step'])} {u0} {v0} {u1} {v1}\n")

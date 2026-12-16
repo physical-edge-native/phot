@@ -17,7 +17,14 @@ UNSET = 1e29
 
 
 class DyneMap:
-    def __init__(self, vti_path: str | Path):
+    def __init__(self, vti_path: str | Path | None = None, *, arrays: dict | None = None):
+        """From Dyne's shape `.vti`, or from `arrays` (nx, ny, x0, y0, step, phi, w as (ny, nx) arrays)."""
+        if arrays is not None:
+            self.nx, self.ny = arrays["nx"], arrays["ny"]
+            self.x0, self.y0, self.step = arrays["x0"], arrays["y0"], arrays["step"]
+            self.phi, self.w = arrays["phi"], arrays["w"]
+            self.observed = self.w > 0.0
+            return
         if str(DYNE_SCRIPTS) not in sys.path:
             sys.path.insert(0, str(DYNE_SCRIPTS))
         import tutorial_room
@@ -44,3 +51,15 @@ class DyneMap:
         """Map's signed distance at the nearest grid point: phi where observed (unset = far, free), -1 where not."""
         j, i = self._index(np.asarray(points))
         return np.where(self.observed[j, i], self.phi[j, i], -1.0)
+
+
+def read_snapshot_csv(path: str | Path, like: "DyneMap") -> "DyneMap":
+    """One of dyne-sim2d's --snapshot-every files (columns gx, gy, x, y, phi, d, w, truth), on the grid of `like`."""
+    data = np.loadtxt(path, delimiter=",", skiprows=1, usecols=(0, 1, 4, 6))
+    phi = np.full((like.ny, like.nx), np.nan)
+    w = np.zeros((like.ny, like.nx))
+    gi, gj = data[:, 0].astype(int), data[:, 1].astype(int)
+    phi[gj, gi] = data[:, 2]
+    w[gj, gi] = data[:, 3]
+    return DyneMap(arrays={"nx": like.nx, "ny": like.ny, "x0": like.x0, "y0": like.y0, "step": like.step,
+                           "phi": phi, "w": w})
