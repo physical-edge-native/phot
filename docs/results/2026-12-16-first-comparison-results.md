@@ -72,6 +72,9 @@ Each sensor received the same noise draws in every set-up, so the set-ups are pa
   aggregate tables were seen.
 - With 10 seeds and one or two discs, many disc measures overlap across seeds; "no difference shown" is not "the
   same".
+- The committed comparison is the one CI produces on Linux, macOS and Windows, which agree. On some other machines
+  a few blind-share ranges differ in the 4th significant digit (the C maths library's sine and cosine can differ in
+  the last bit by processor, and a ray can end exactly on a cell boundary); no verdict depends on it.
 
 ## Limits
 
