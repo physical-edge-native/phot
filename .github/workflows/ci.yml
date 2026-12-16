@@ -64,3 +64,5 @@ jobs:
       - run: git diff --exit-code docs/results/map-traffic.md
       - run: python scripts/compare.py
       - run: git diff --exit-code docs/results/comparison.md
+      - run: python scripts/run_s2_failure.py
+      - run: git diff --exit-code docs/results/s2-failure.md

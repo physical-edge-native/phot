@@ -8,6 +8,10 @@ S2" (issue #74, with the coordinator's decision there). Usage: python scripts/ru
   each region failing (`--fail r@step`) at robot step 60, with Dyne's default detection; snapshots every step.
 - Dyne assigns each sensor to the region that contains it (read from its log), so a failing region takes the sensors
   inside it: from robot step 60 those sensors give nothing to phot's obstacle estimator and see nothing.
+- A region that is away is left empty by Dyne (dyne#426): phi is NaN and w = 0 there. phot reads w = 0 as not
+  observed, so by Dyne's export rule those cells count as solid: no shape error is scored there, readings landing
+  there are not obstacle candidates, and the share of the free area within 1 m that lies in an empty region is
+  reported in its own column.
 - The devices' frames are drawn once per seed for all 54 sensors, exactly as in S2 (seed 10_000 + seed), and the
   failed sensors are masked, so every case sees the same noise.
 """
@@ -73,7 +77,7 @@ def run_case(sc, model, maps, lost, frames_all, sens_poses, rpos, discs, robot_r
     """Measures from the failure step on (robot steps >= FAIL_STEP); `lost` = indices of the failed sensors."""
     keep_after = [i for i in range(len(sens_poses)) if i not in lost]
     tracker = Tracker(params)
-    rec = {"shape_err": [], "unobserved": [], "blind": [], "missed": 0, "near": 0, "delays": [], "never": 0}
+    rec = {"shape_err": [], "unobserved": [], "empty": [], "blind": [], "missed": 0, "near": 0, "delays": [], "never": 0}
     entered = {}
     for k, r in enumerate(rpos):
         idx = keep_after if k >= FAIL_STEP else list(range(len(sens_poses)))
@@ -92,6 +96,7 @@ def run_case(sc, model, maps, lost, frames_all, sens_poses, rpos, discs, robot_r
         sel = (dist <= NEAR_M) & (truth > 0) & m.observed & (m.phi < UNSET)
         rec["shape_err"].append(np.abs(m.phi[sel] - truth[sel]))
         rec["unobserved"].append(float(np.mean(~m.observed[area])) if area.any() else 0.0)
+        rec["empty"].append(float(np.mean(np.isnan(m.phi[area]))) if area.any() else 0.0)  # an away region
         seen = seen_cells(frames, poses, model, m.step, m.nx, m.ny, m.x0, m.y0)
         rec["blind"].append(float(np.mean(~seen[area])) if area.any() else 0.0)
         for i, t in enumerate(discs):
@@ -141,7 +146,7 @@ def main() -> int:
         maps, _ = dyne_run(f"region{reg}", ["--fail", f"{reg}@{WARMUP + FAIL_STEP}"], like, longest)
         cases[reg] = (maps, {s for s, n in region_of.items() if n == reg})
 
-    agg = {c: {"shape_err": [], "unobserved": [], "blind": [], "missed": 0, "near": 0, "delays": [], "never": 0,
+    agg = {c: {"shape_err": [], "unobserved": [], "empty": [], "blind": [], "missed": 0, "near": 0, "delays": [], "never": 0,
                "bytes_b": []} for c in cases}
     for name in names:
         rpos = positions(cfgp["paths"][name], cfgp["speed_m_per_s"], cfgp["step_s"])
@@ -171,7 +176,7 @@ def main() -> int:
     def row(c):
         g = agg[c]
         se = np.concatenate(g["shape_err"])
-        return {"shape_p95": pct(se, 95), "unobs": float(np.mean(g["unobserved"])), "blind": float(np.mean(g["blind"])),
+        return {"shape_p95": pct(se, 95), "unobs": float(np.mean(g["unobserved"])), "empty": float(np.mean(g["empty"])), "blind": float(np.mean(g["blind"])),
                 "missed": g["missed"] / g["near"] if g["near"] else float("nan"),
                 "delay": max(g["delays"]) if g["delays"] else None, "never": g["never"],
                 "bytes": float(np.median(g["bytes_b"]))}
@@ -188,17 +193,21 @@ def main() -> int:
          "failing together with the sensors inside it**, not one device: some regions hold no sensors (only "
          "computation is lost) and one holds three devices' sensors. Each region fails in turn at robot step "
          f"{FAIL_STEP} (Dyne's step {WARMUP + FAIL_STEP} after {WARMUP} warm-up steps), with Dyne's default failure "
-         "detection; its neighbours then close the shared faces and the region is left out of the map. All values are "
+         "detection; its neighbours then close the shared faces and the region is left out of the map: Dyne leaves it "
+         "empty (phi NaN, w = 0), which phot reads as not observed, so solid by Dyne's export rule; the empty share "
+         "is a column of its own. Shape error is scored only at observed points, so it excludes the empty region. "
+         "All values are "
          f"from robot step {FAIL_STEP} to the end of each path, over the static and discs scenarios.\n",
+         "Device k is the device of sensors 6k to 6k + 5 in the tutorial's scene (`room6.txt`).\n",
          "| Failed region | Devices whose sensors it took (sensors) | Shape error P95 within 1 m (m) | Unobserved share "
-         "within 1 m, mean | Blind share within 1 m, mean | Missed share of disc-steps within 1 m | Delay to "
+         "within 1 m, mean | Of which in the empty failed region, mean | Blind share within 1 m, mean | Missed share of disc-steps within 1 m | Delay to "
          "within 10 cm, max (steps) | Discs never within 10 cm | Map bytes per step, rule (b), median |",
-         "|---|---|---|---|---|---|---|---|---|"]
+         "|---|---|---|---|---|---|---|---|---|---|"]
 
     def fmt(c, label, devs):
         v = rows[c]
         dl = "—" if v["delay"] is None else str(v["delay"])
-        return (f"| {label} | {devs} | {v['shape_p95']:.4f} | {v['unobs']:.3f} | {v['blind']:.3f} | "
+        return (f"| {label} | {devs} | {v['shape_p95']:.4f} | {v['unobs']:.3f} | {v['empty']:.3f} | {v['blind']:.3f} | "
                 f"{v['missed']:.3f} | {dl} | {v['never']} | {v['bytes']:,.0f} |")
 
     L.append(fmt("none", "none (no failure)", "—"))
