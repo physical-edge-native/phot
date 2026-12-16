@@ -242,7 +242,7 @@ def main() -> int:
              "the devices compute the room's shape (Dyne's shape solver), the field (Dyne's heat model on the 12 "
              "thermometers) and the moving obstacles (phot's estimator), and hand them to the robot. Values are "
              "measured as they are; the bounds are those of the design record (M2). Not yet counted: computation "
-             "per device and data between devices (their own issues); the moved-box scenario is not in this table.\n")
+             "per device and data between devices (their own issues); the moved-box scenario is in the second table below.\n")
     L.append("| Path | Scenario | Steps | Obstacle error median / P95 (m) | Missed (share of disc-steps within 1 m) "
              "| Delay to within 10 cm, median / max (steps) | Discs never within 10 cm | Shape error median / P95 (m) "
              "| Field error median / max (°C) | Blind share within 1 m, median / max | Bytes to robot per step, max |")

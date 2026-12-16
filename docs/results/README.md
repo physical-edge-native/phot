@@ -7,4 +7,4 @@ pass conditions.
 
 | Table | What it covers |
 |---|---|
-| [s2-first-table.md](s2-first-table.md) | Set-up S2 (devices in the space only), static and discs scenarios, three paths, 10 seeds |
+| [s2-first-table.md](s2-first-table.md) | Set-up S2 (devices in the space only): static, discs and moved-box scenarios, three paths, 10 seeds |
