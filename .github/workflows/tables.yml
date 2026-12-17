@@ -1,0 +1,88 @@
+# Result tables and the comparison for one system, called from ci.yml once per system, so that a system's
+# comparison waits only for its own table jobs (issue #81). Written by an AI assistant (Claude Code).
+name: tables
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  tables:
+    name: tables ${{ matrix.group }} (${{ inputs.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [s2, s1, s3, failure]
+    runs-on: ${{ inputs.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # Pinned Rust: instruction counts (wasmi fuel) depend on the compiled WebAssembly, so on the compiler version
+      - run: rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown && rustup default 1.97.0
+      - run: bash scripts/dyne_room.sh
+      - run: python -m pip install -r requirements.txt
+      - if: matrix.group == 's2'
+        run: |
+          python scripts/run_s2.py
+          git diff --exit-code docs/results/s2-first-table.md docs/results/s2-estimator-costs.md
+          python scripts/s2_costs.py
+          git diff --exit-code docs/results/s2-costs.md
+      - if: matrix.group == 's1'
+        run: |
+          python scripts/run_s1.py
+          git diff --exit-code docs/results/s1-first-table.md docs/results/s1-costs.md
+          python scripts/map_traffic.py
+          git diff --exit-code docs/results/map-traffic.md
+      - if: matrix.group == 's3'
+        run: |
+          python scripts/run_s3.py
+          git diff --exit-code docs/results/s3-first-table.md
+      - if: matrix.group == 'failure'
+        run: |
+          python scripts/run_s2_failure.py
+          git diff --exit-code docs/results/s2-failure.md
+      # per-seed statistics for the comparison job (written by run_s1, run_s2, run_s3)
+      - if: matrix.group == 's1' || matrix.group == 's2' || matrix.group == 's3'
+        uses: actions/upload-artifact@v4
+        with:
+          name: perseed-${{ inputs.os }}-${{ matrix.group }}
+          path: target/perseed/${{ matrix.group }}.json
+          if-no-files-found: error
+
+  comparison:
+    name: comparison (${{ inputs.os }})
+    needs: tables
+    runs-on: ${{ inputs.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown && rustup default 1.97.0
+      - run: bash scripts/dyne_room.sh
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: perseed-${{ inputs.os }}-*
+          path: target/perseed
+          merge-multiple: true
+      - run: python scripts/compare.py
+      - run: git diff --exit-code docs/results/comparison.md
