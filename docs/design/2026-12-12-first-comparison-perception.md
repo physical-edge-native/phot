@@ -14,6 +14,12 @@ result.
   hardware, results by the end of January 2027.
 - The maintainer's decision on vision, pena-meta `decisions/2026-12-11-vision.md` (relayed in issue #2): the set-ups
   being compared use the same sensors; no camera in this comparison, and that is not a claim of PENA.
+- The maintainer's decision on training and foundation models, pena-meta
+  `decisions/2026-12-18-training-and-foundation-models.md` (added 2026-12-18, issue #83): vision-language models and
+  image models such as SAM count as observation models. Until 2027-02-21 they are only baselines that other models are
+  compared with, not something to split; after that date, a split that follows the placement (each camera's image
+  encoded near that camera, the encodings combined centrally) is a candidate study for phot. Large language models are
+  out of scope. This first comparison uses no camera, so nothing in it changes.
 - gal's shared definitions for effect studies, decided by the maintainer in gal PR #18 (relayed by the coordinating
   agent in its comments of 2026-12-12). They are summarised where they are used below.
 - The design in section 3 of the research note
