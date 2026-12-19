@@ -1,8 +1,9 @@
 # Raw data to a central machine, or summaries from the devices: where the bytes cross
 
 Date: 2026-12-19. Issue: [#85](https://github.com/physical-edge-native/phot/issues/85). Written by an AI assistant
-(Claude Code). **Status: draft design record, written before any run.** The level-1 choices marked **(Q1–Q6)** are
-recommendations for the coordinator on issue #85; nothing is run until this record is merged. Nothing in it claims that
+(Claude Code). **Status: design record, written before any run; the level-1 choices (Q1–Q6) were decided by the coordinating
+agent on issue #85 on 2026-12-19** (all as recommended, with the details noted below). Nothing is run until this record
+is merged. Nothing in it claims that
 either set-up is better: results that go against a hypothesis are recorded as they are.
 
 ## Question
@@ -25,9 +26,10 @@ dyne turns the bytes and instruction counts into energy (dyne#503), from the rad
 
 - The first comparison's design record and results: the room, paths, seeds, sensor model, estimators and map-traffic
   rules are reused unchanged ([design record](2026-12-12-first-comparison-perception.md)).
-- gal's shared definitions for effect studies (gal#18; "differ" = at least 5 seeds each and per-seed ranges that do not
-  overlap). gal#37 is named in issue #85 as a further shared definition; **phot's session cannot read gal, so gal#37 is
-  not checked here**, and this record is to be aligned with it once its text is relayed.
+- gal's shared definitions for effect studies (gal `docs/design/2026-12-11-effect-study-definitions.md`, with the
+  additions of gal#35/#37 of 2026-12-19). phot's session cannot read gal directly; the text was relayed in full by the
+  coordinating agent on issue #85 and is followed here. "Differ" = at least 5 seeds each and per-seed ranges that do not
+  overlap; counted measures need no rule.
 - No hardware: only dyne#247's measurement day (2026-12-23) is involved, and only on dyne's side.
 
 ## Set-ups (same room, paths, seeds, sensors and noise draws)
@@ -61,9 +63,9 @@ height. A sensor of R × C zones is therefore simulated as C zones across its fi
 in the bytes and in the per-zone computation**, not in the accuracy (in a 2D room every row would see the same). This is
 stated beside every result. A 3D study is out of scope.
 
-**Frame rate (Q3).** The simulation keeps one step = 1/15 s. Bytes per second are bytes per step × frame rate; the
-accuracy is measured at 15 Hz only, and the 5 and 30 Hz points change only the per-second figures. Motion between
-frames at other rates is not simulated.
+**Frame rate (Q3).** One rate is simulated: 15 Hz (one step = 1/15 s). Bytes and computation per second at 5 and 30 Hz
+are scaled from it (per step × rate). **Accuracy at other rates is not measured**; motion between frames at other rates
+is not simulated.
 
 ## Encoding of raw data (Q4)
 
@@ -79,11 +81,18 @@ and an 8-byte header; 20 bytes per track).
 
 | Measure | Definition |
 |---|---|
-| Radio bytes | per step and per second, per device (largest) and in total, split into device → centre and device ↔ device |
-| Computation | instructions per step (wasmi fuel, rustc 1.97.0 as pinned in CI) for Dyne's shape solver, and phot's estimator operations (counters checked against formulas), per device (largest) and at the centre, as gal defines (total / central part / largest edge device) |
-| Accuracy lost by the summary | against the true room and the true positions: shape error (95th percentile within 1 m of the robot's paths, at observed points) and obstacle position error (95th percentile, missed share), for (a) and (b), and (b) − (a) |
-| Delay | in steps, from a change (a disc moving, the box moving) to the central estimate reflecting it, as in the first comparison |
+| Radio bytes (D, counted) | per step and per second, per device (largest) and in total, split into device → centre and device ↔ device; each link's bytes with its length in metres (devices and centre at stated positions: the centre at the room's centre), as gal's measure D asks when devices have positions |
+| Computation (C, counted) | instructions per step (wasmi fuel, rustc 1.97.0 as pinned in CI) for Dyne's shape solver, and phot's estimator operations (counters checked against formulas), per device (largest) and at the centre, as gal defines (total / central part / largest edge device) |
+| Accuracy lost by the summary (Q, measured) | against the true room and the true positions: shape error (95th percentile within 1 m of the robot's paths, at observed points) and obstacle position error (95th percentile, missed share), for (a) and (b), and (b) − (a) |
+| Delay (L, counted in steps) | in steps, from a change (a disc moving, the box moving) to the central estimate reflecting it, as in the first comparison |
+| Blind spots (B, measured) | as in the first comparison, for (a) and (b) |
 | Crossover | the raw size per device at which (a)'s and (b)'s total bytes per step are equal, by linear interpolation between the two sweep points that bracket it, read for each axis and encoding |
+
+Not reported here, with the reason (gal, section 4): **R** (robustness under loss, delay and a device stopping) and
+**M** (delay margin): the first comparison's failure and delay results stand, and loss is not simulated in this study;
+**K** (reach of one device stopping): counted from the set-ups' dependency graph and reported in one line, not swept;
+**T** (training): no learned parts; **G** (GPU): no GPU part; **E** (energy): computed by dyne from this study's bytes and
+instructions (dyne#503), not here; **P** (price): not agreed.
 
 ## Hypotheses (each can fail; a failed one is a result)
 
@@ -105,8 +114,11 @@ and an 8-byte header; 20 bytes per track).
 
 ## What is handed to dyne (Q6)
 
-For every sweep point: bytes per step per device and in total, by direction, and instructions per step per device and at
-the centre, as a CSV next to the table, regenerated in CI. dyne#503 multiplies them by its measured energies.
+A CSV next to the table, regenerated in CI, with one row per sweep point and set-up, and the units in its header row:
+**R**, raw bytes per device per step (B); **S**, summary bytes per device per step (B); **k**, instructions per step per
+device and at the centre (and operations per raw byte, R ÷ instructions) (count); the estimation error (shape and
+obstacle 95th percentiles, m); plus the axis values (zones, sensors per device, rate in Hz) and the encoding. dyne#503
+multiplies them by its measured energies; its inputs and placeholders are on dyne#503 (comment 7860982295).
 
 ## Limits
 
