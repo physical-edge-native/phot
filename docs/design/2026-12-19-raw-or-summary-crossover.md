@@ -116,7 +116,7 @@ instructions (dyne#503), not here; **P** (price): not agreed.
 
 A CSV next to the table, regenerated in CI, with one row per sweep point and set-up, and the units in its header row:
 **R**, raw bytes per device per step (B); **S**, summary bytes per device per step (B); **k**, instructions per step per
-device and at the centre (and operations per raw byte, R ÷ instructions) (count); the estimation error (shape and
+device and at the centre (and instructions per raw byte, instructions ÷ R) (count); the estimation error (shape and
 obstacle 95th percentiles, m); plus the axis values (zones, sensors per device, rate in Hz) and the encoding. dyne#503
 multiplies them by its measured energies; its inputs and placeholders are on dyne#503 (comment 7860982295).
 
