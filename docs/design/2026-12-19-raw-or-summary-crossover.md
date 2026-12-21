@@ -76,6 +76,25 @@ read from the points that run. Every other point runs as recorded. Splitting a w
 does not help, as it meets the sensor limit. Raising both limits is a follow-up for the shape solver's new home, biot
 (it moved there on 2026-12-18), after 2027-02-21; it is listed under Limits.
 
+**Deviation (2026-12-22, after the first slice of the zones axis and before any other run; the coordinator's decision
+on issue #85).**
+
+- **How R1 is judged.** The first slice (PR #88) showed that in set-up (b) almost all bytes are Dyne's own hand-over
+  of rays between regions, which in the 2D simulator grows with a sensor's columns C but not its rows R. R1 is judged
+  on the reading consistent with "rows count in bytes": **the exchange × R** (as a 3D room would hand over each row's
+  rays). If R1 fails on it, it is recorded as refuted, with the 2D-as-simulated reading beside it, labelled.
+- **A second summary set-up, (b′): devices keep their own rays.** Each device runs Dyne's shape solver alone, on one
+  region covering the whole room, from its own six sensors only, so nothing is handed over between devices. It sends
+  the central machine the map changes above 5 mm for the grid points in its own area (the points nearer to it than to
+  any other device, its Voronoi cell among the nine devices, so that no area is left without an owner) and its tracks
+  (merged at the centre by the 0.3 m rule of Q1). The central machine's map is the devices' areas put together. Area
+  that a device's sensors do not see stays unobserved there, even if a neighbour sees it; this is part of the result.
+  It needs no change to Dyne. The computation of each device covers the whole room (as simulated), which overstates
+  what a device would need for its own area; this is stated beside the results.
+- **R1′ (bytes, b′).** (b′)'s total bytes per step are lower than (a)'s at 8 × 8 and higher at one reading, under
+  "differ", at 6 sensors per device and 15 Hz, Dyne's wire format, rows counted in bytes. (b′) does not re-judge R1.
+  R2 and R3 are reported for (b′) too, with the same rules.
+
 ## Encoding of raw data (Q4)
 
 - **Dyne's wire format** (the format the devices use): a 24-byte header, 8 bytes, then 16 bytes per zone (as in S1b:
