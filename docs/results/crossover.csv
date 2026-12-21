@@ -1,0 +1,6 @@
+rows,cols,sensors_per_device,rate_hz,R_raw_bytes_per_device_per_step_dyne_wire_B,R_raw_bytes_per_device_per_step_compact_B,S_summary_bytes_per_device_per_step_mean_B,exchange_bytes_per_device_per_step_mean_B,k_instructions_per_step_central_a,k_instructions_per_step_largest_device_b,shape_error_p95_a_m,shape_error_p95_b_m
+1,1,6,15.0,288,204,17.2,1360.4,7096501,929128,0.2000,0.2000
+8,8,6,15.0,6336,960,31.0,3505.3,11853988,2566696,0.0256,0.0257
+16,16,6,15.0,24768,3264,25.3,5925.6,18338683,4889128,0.0379,0.0379
+48,64,6,15.0,295104,37056,32.0,20460.6,57964393,25629296,0.0200,0.0206
+240,320,6,15.0,7372992,921792,,,,,,
