@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [s2, s1, s3, failure]
+        group: [s2, s1, s3, failure, crossover]
     runs-on: ${{ inputs.os }}
     defaults:
       run:
@@ -54,6 +54,10 @@ jobs:
         run: |
           python scripts/run_s2_failure.py
           git diff --exit-code docs/results/s2-failure.md
+      - if: matrix.group == 'crossover'
+        run: |
+          python scripts/run_crossover.py
+          git diff --exit-code docs/results/crossover.md docs/results/crossover.csv
       # per-seed statistics for the comparison job (written by run_s1, run_s2, run_s3)
       - if: matrix.group == 's1' || matrix.group == 's2' || matrix.group == 's3'
         uses: actions/upload-artifact@v4
