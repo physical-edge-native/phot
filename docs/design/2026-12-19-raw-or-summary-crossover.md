@@ -67,6 +67,15 @@ stated beside every result. A 3D study is out of scope.
 are scaled from it (per step × rate). **Accuracy at other rates is not measured**; motion between frames at other rates
 is not simulated.
 
+**Deviation (2026-12-22, before any run; the coordinator's decision on issue #85).** Dyne's shape solver at the pinned
+commit (`3e4dfb0`, `crates/sdf2d-grid-actor/src/lib.rs`) accepts at most **64 zones per range frame** and **sensor ids
+below 64** (checked: 64 zones run, 65 and more stop the simulator). Two sweep points exceed them: **320 × 240** (320
+columns) and **12 sensors per device** (108 sensors). At these two points only the raw bytes are given (exact, from the
+format); summary bytes, computation and accuracy are marked **"not simulated (Dyne's limits)"**, and the crossover is
+read from the points that run. Every other point runs as recorded. Splitting a wide sensor into several 64-zone frames
+does not help, as it meets the sensor limit. Raising both limits is a follow-up for the shape solver's new home, biot
+(it moved there on 2026-12-18), after 2027-02-21; it is listed under Limits.
+
 ## Encoding of raw data (Q4)
 
 - **Dyne's wire format** (the format the devices use): a 24-byte header, 8 bytes, then 16 bytes per zone (as in S1b:
@@ -122,7 +131,7 @@ multiplies them by its measured energies; its inputs and placeholders are on dyn
 
 ## Limits
 
-2D room (rows count in bytes, not accuracy); one simulated frame rate; no radio loss or collisions; one central
+Two sweep points not simulated (320 × 240 and 12 sensors per device; see the deviation above): raising the shape solver's limits of 64 zones per frame and 64 sensors is a follow-up in biot after 2027-02-21. 2D room (rows count in bytes, not accuracy); one simulated frame rate; no radio loss or collisions; one central
 machine; devices placed as in the tutorial; Dyne's shape solver and phot's estimator only (no learned or camera models:
 those are comparison baselines until 2027-02-21, pena-meta `decisions/2026-12-18-training-and-foundation-models.md`).
 
