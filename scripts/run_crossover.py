@@ -46,18 +46,23 @@ RATE = 15.0
 ENCODINGS = ("dyne-wire", "compact")
 
 
-def dyne_run(tag, cols, px, py, delay, like, nsteps):
+def dyne_run(tag, cols, px, py, delay, like, nsteps, scene_text=None):
     """Dyne's shape solver on the tutorial room with `cols` zones per sensor; maps per step, fuel and tx bytes."""
     out = ROOT / "target" / "crossover" / tag
     snap, perf, log_path = out / "snap", out / "perf.jsonl", out / "log.txt"
     total = WARMUP + nsteps
+    scene = "crates/dyne-sim2d/scenes/room6.txt"
+    if scene_text is not None:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "scene.txt").write_text(scene_text, encoding="utf-8")
+        scene = str(out / "scene.txt")
     if not ((snap / f"shape_step{total:05d}.csv").exists() and perf.exists()):
         snap.mkdir(parents=True, exist_ok=True)
         exe = ".exe" if os.name == "nt" else ""
         dyne = ROOT / "third_party" / "dyne"
         cmd = [str(dyne / "target" / "release" / f"dyne-sim2d{exe}"),
                "--wasm", str(dyne / "crates/sdf2d-grid-actor/target/wasm32-unknown-unknown/release/sdf2d_grid_actor.wasm"),
-               "--scene", "crates/dyne-sim2d/scenes/room6.txt", "--steps", str(total), "--px", str(px), "--py", str(py),
+               "--scene", scene, "--steps", str(total), "--px", str(px), "--py", str(py),
                "--delay", str(delay), "--h", "0.025", "--zones", str(cols), "--fov-deg", "60", "--noise-m", "0.002",
                "--snapshot-every", "1", "--snapshot-dir", str(snap), "--perf-log", str(perf)]
         log = subprocess.run(cmd, cwd=dyne, capture_output=True, text=True)
@@ -126,6 +131,40 @@ def shape_p95(maps, truth, grid_xy, paths):
     return pct(e, 95)
 
 
+def device_scenes(room_text):
+    """b': one scene per device, the room with only that device's sensors (sensor lines grouped by position)."""
+    lines = room_text.rstrip("\n").split("\n")
+    base = [ln for ln in lines if not ln.lstrip().startswith("sensor ")]
+    groups = {}
+    for ln in lines:
+        if ln.lstrip().startswith("sensor "):
+            f = ln.split()
+            groups.setdefault((float(f[2]), float(f[3])), []).append(ln)
+    return [(pos, "\n".join(base + g) + "\n") for pos, g in groups.items()]
+
+
+def voronoi_masks(like, positions):
+    """b': each device's own area, the grid points nearer to it than to any other device (ties to the lower index)."""
+    grid = like.grid_points()
+    d = np.stack([np.hypot(grid[:, 0] - x, grid[:, 1] - y) for x, y in positions])
+    owner = np.argmin(d, axis=0).reshape(like.ny, like.nx)
+    return [owner == i for i in range(len(positions))]
+
+
+def assemble(maps_per_device, masks, like):
+    """b': the central map, each device's own area taken from its own map, step by step."""
+    out = []
+    for k in range(len(maps_per_device[0])):
+        phi = np.full((like.ny, like.nx), np.nan)
+        w = np.zeros((like.ny, like.nx))
+        for maps, m in zip(maps_per_device, masks):
+            phi[m] = maps[k].phi[m]
+            w[m] = maps[k].w[m]
+        out.append(DyneMap(arrays={"nx": like.nx, "ny": like.ny, "x0": like.x0, "y0": like.y0, "step": like.step,
+                                   "phi": phi, "w": w}))
+    return out
+
+
 def mean(v):
     return math.fsum(float(x) for x in v) / len(v)
 
@@ -146,6 +185,8 @@ def main() -> int:
     paths = [positions(p, cfgp["speed_m_per_s"], cfgp["step_s"]) for p in cfgp["paths"].values()]
     nsteps = max(len(p) for p in paths)
     masks = region_masks(like, 3, 3)
+    scenes = device_scenes((ROOT / cfgp["room"]).read_text(encoding="utf-8"))
+    own = voronoi_masks(like, [pos for pos, _ in scenes])
 
     rows, csv = [], []
     for zr, zc in ZONE_POINTS:
@@ -167,6 +208,20 @@ def main() -> int:
                 "b_shape_p95": shape_p95(mb, truth, (gx, gy), paths),
             })
             rec["b_total"] = rec["b_summary_total"] + rec["b_exchange"]
+            # b': each device alone on the whole room from its own sensors, its own area sent
+            per_dev, fuel_dev = [], []
+            for i, (_, text) in enumerate(scenes):
+                mi, fi, _, _ = dyne_run(f"own-z{zc}-d{i}", zc, 1, 1, 1, like, nsteps, scene_text=text)
+                per_dev.append(mi)
+                fuel_dev.append(mean(fi))
+            summ_p = [[summary_per_device(per_dev[i], [own[i]])[k][0] for i in range(len(scenes))]
+                      for k in range(nsteps)]
+            rec.update({
+                "bp_total": mean([sum(sv) for sv in summ_p[1:]]),
+                "bp_big": max(max(sv) for sv in summ_p[1:]),
+                "bp_fuel_big": max(fuel_dev), "bp_fuel_total": math.fsum(fuel_dev),
+                "bp_shape_p95": shape_p95(assemble(per_dev, own, like), truth, (gx, gy), paths),
+            })
         rows.append(rec)
         print(f"{zr} x {zc}: done", flush=True)
 
@@ -205,7 +260,29 @@ def main() -> int:
                     f"{r['b_exchange'] / DEVICES:.1f}" if r["sim"] else "",
                     f"{r['a_fuel_central']:.0f}" if r["sim"] else "",
                     f"{r['b_fuel_big']:.0f}" if r["sim"] else "",
-                    f"{r['a_shape_p95']:.4f}" if r["sim"] else "", f"{r['b_shape_p95']:.4f}" if r["sim"] else ""])
+                    f"{r['a_shape_p95']:.4f}" if r["sim"] else "", f"{r['b_shape_p95']:.4f}" if r["sim"] else "",
+                    f"{r['bp_total'] / DEVICES:.1f}" if r["sim"] else "",
+                    f"{r['bp_fuel_big']:.0f}" if r["sim"] else "",
+                    f"{r['bp_shape_p95']:.4f}" if r["sim"] else ""])
+    L.append("")
+    L.append("**(b′) devices keep their own rays** (deviation of 2026-12-22): each device runs Dyne's shape solver "
+             "alone on one region covering the whole room, from its own six sensors, and sends the map changes "
+             "above 5 mm for its own area (its Voronoi cell among the nine devices); nothing is handed over between "
+             "devices, so rows count only in raw bytes. Its computation covers the whole room as simulated, which "
+             "overstates what a device needs for its own area.\n")
+    L.append("| Zones (rows × columns) | (a) raw bytes per step, total: Dyne wire / compact | (b′) bytes per step, "
+             "total (mean) | (b′) largest device's summary, max | (b′) instructions per step: total / largest device "
+             "(mean) | Shape error P95 within 1 m (m): (a) / (b′) |")
+    L.append("|---|---|---|---|---|---|")
+    for r in rows:
+        p = r["point"]
+        ra = " / ".join(f"{DEVICES * r['raw'][e]:,}" for e in ENCODINGS)
+        if r["sim"]:
+            L.append(f"| {p.rows} × {p.cols} | {ra} | {r['bp_total']:,.0f} | {r['bp_big']:,} | "
+                     f"{r['bp_fuel_total']:,.0f} / {r['bp_fuel_big']:,.0f} | {r['a_shape_p95']:.4f} / "
+                     f"{r['bp_shape_p95']:.4f} |")
+        else:
+            L.append(f"| {p.rows} × {p.cols} | {ra} | {ns} | {ns} | {ns} | {ns} |")
     L.append("")
     L.append("¹ In the 2D simulator a sensor's R rows multiply its raw bytes but not Dyne's hand-over of rays between "
              "regions, which is per simulated zone. In a 3D room each row's rays would be handed over too, so the "
@@ -223,7 +300,9 @@ def main() -> int:
     head = ("rows,cols,sensors_per_device,rate_hz,R_raw_bytes_per_device_per_step_dyne_wire_B,"
             "R_raw_bytes_per_device_per_step_compact_B,S_summary_bytes_per_device_per_step_mean_B,"
             "exchange_bytes_per_device_per_step_mean_B,k_instructions_per_step_central_a,"
-            "k_instructions_per_step_largest_device_b,shape_error_p95_a_m,shape_error_p95_b_m")
+            "k_instructions_per_step_largest_device_b,shape_error_p95_a_m,shape_error_p95_b_m,"
+            "S_summary_bytes_per_device_per_step_mean_bprime_B,k_instructions_per_step_largest_device_bprime,"
+            "shape_error_p95_bprime_m")
     Path(a.csv).write_text(head + "\n" + "\n".join(",".join(str(x) for x in c) for c in csv) + "\n", encoding="utf-8")
     print("\n".join(L))
     return 0
