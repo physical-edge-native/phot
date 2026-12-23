@@ -17,5 +17,6 @@ pass conditions.
 | [s2-failure.md](s2-failure.md) | Set-up S2: behaviour when a region of the split fails with its sensors, each of the nine in turn, and the lost link by construction |
 | [crossover.md](crossover.md) and [crossover.csv](crossover.csv) | Raw data to a central machine or summaries from the devices (issue #85): bytes, computation and map accuracy along the zones axis (first slice) |
 | [crossover-tracks.md](crossover-tracks.md) | Raw-or-summary study (issue #85): obstacle tracks in the discs scenario for (a), (b) and (b′), with gal's verdicts |
+| [crossover-box.md](crossover-box.md) | Raw-or-summary study (issue #85): the moved box for (a), (b) and (b′), how fast the map follows and the bytes before and after the move |
 | [comparison.md](comparison.md) | The first comparison, like with like: verdicts for H1–H6 under gal's rule, from per-seed statistics |
 | [2026-12-16-first-comparison-results.md](2026-12-16-first-comparison-results.md) | Results record of the first comparison (prose), with where each set-up is worse and the limits |
