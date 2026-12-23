@@ -60,6 +60,8 @@ jobs:
           git diff --exit-code docs/results/crossover.md docs/results/crossover.csv
           python scripts/crossover_tracks.py
           git diff --exit-code docs/results/crossover-tracks.md
+          python scripts/crossover_summary.py
+          git diff --exit-code docs/results/crossover-summary.md docs/results/crossover.svg
           python scripts/crossover_box.py
           git diff --exit-code docs/results/crossover-box.md
       - if: matrix.group == 'crossover-sensors'

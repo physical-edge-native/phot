@@ -304,6 +304,9 @@ def main() -> int:
             "S_summary_bytes_per_device_per_step_mean_bprime_B,k_instructions_per_step_largest_device_bprime,"
             "shape_error_p95_bprime_m")
     Path(a.csv).write_text(head + "\n" + "\n".join(",".join(str(x) for x in c) for c in csv) + "\n", encoding="utf-8")
+    dump = [{k: (v if k != "point" else [v.rows, v.cols, v.sensors, v.rate_hz]) for k, v in r.items()} for r in rows]
+    (ROOT / "target" / "crossover").mkdir(parents=True, exist_ok=True)
+    (ROOT / "target" / "crossover" / "zones.json").write_text(json.dumps(dump, indent=1), encoding="utf-8")
     print("\n".join(L))
     return 0
 

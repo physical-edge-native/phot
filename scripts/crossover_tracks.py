@@ -145,6 +145,11 @@ def main() -> int:
         per_seed, tb = run_point(zc, sc, cfgp, cfgo, like, seeds, params, maps)
         result.append(((zr, zc), per_seed, tb))
         print(f"{zr} x {zc}: done", flush=True)
+    import json
+    (ROOT / "target" / "crossover").mkdir(parents=True, exist_ok=True)
+    (ROOT / "target" / "crossover" / "tracks.json").write_text(
+        json.dumps([{"z": list(z), "per_seed": ps, "track_bytes": t} for z, ps, t in result], indent=1),
+        encoding="utf-8")
     return result
 
 
