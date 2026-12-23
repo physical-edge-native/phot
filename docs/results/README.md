@@ -18,5 +18,6 @@ pass conditions.
 | [crossover.md](crossover.md) and [crossover.csv](crossover.csv) | Raw data to a central machine or summaries from the devices (issue #85): bytes, computation and map accuracy along the zones axis (first slice) |
 | [crossover-tracks.md](crossover-tracks.md) | Raw-or-summary study (issue #85): obstacle tracks in the discs scenario for (a), (b) and (b′), with gal's verdicts |
 | [crossover-box.md](crossover-box.md) | Raw-or-summary study (issue #85): the moved box for (a), (b) and (b′), how fast the map follows and the bytes before and after the move |
+| [crossover-sensors.md](crossover-sensors.md) | Raw-or-summary study (issue #85): sensors per device (1, 6; 12 counted only) at 8 × 8 zones for (a), (b) and (b′) |
 | [comparison.md](comparison.md) | The first comparison, like with like: verdicts for H1–H6 under gal's rule, from per-seed statistics |
 | [2026-12-16-first-comparison-results.md](2026-12-16-first-comparison-results.md) | Results record of the first comparison (prose), with where each set-up is worse and the limits |
