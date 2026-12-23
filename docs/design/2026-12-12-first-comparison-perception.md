@@ -198,8 +198,8 @@ Level-1 choices, the recommendations of issue #74 (the coordinator can overrule 
 
 ## Message loss on the links to the robot (fixed 2026-12-24, before running; issue #95)
 
-gal's measure R (robustness under message loss of 0–30 %). Level-1 choices, the recommendations of issue #95 (the
-coordinator can overrule them there before this is run).
+gal's measure R (robustness under message loss of 0–30 %). Level-1 choices: the recommendations of issue #95 with the
+coordinator's three additions there (2026-12-24), all fixed before running.
 
 - **Links.** The link that carries the estimate to the robot: cloud → robot in S1b, devices → robot in S2 and S3 (map
   changes and tracks); and the robot → cloud uplink in S1b (a lost frame is a step the cloud does not see).
@@ -209,9 +209,12 @@ coordinator can overrule them there before this is run).
   the next one, so rule (b)'s copy is within 5 mm once it arrives.
 - **Measures.** Obstacle error (95th percentile), missed share and longest delay within 1 m of the robot, discs
   scenario, 10 seeds, three paths, at d = 0 and at d = 2 (S1b's main case); gal's rule between p = 0 and each p, and
-  between set-ups at equal p.
+  between set-ups at equal p. **S1a is shown at every p as the reference with no link** (its values do not change with p).
 - **Hypothesis L1.** The missed share grows with p in every set-up, and least in S3-i (the robot tracks with its own
-  sensors and only the map comes over the link), under "differ" at p = 30 %. A result against it is recorded as it is.
+  sensors and only the map comes over the link), under "differ" at p = 30 %. "Least in S3-i" holds only if S3-i's
+  missed share at p = 30 % is lower than each other set-up's and differs from each under gal's rule; if it is lower but
+  the ranges overlap, it is "not shown". A result against it is recorded as it is.
+- **Limit.** Each message is lost independently; real Wi-Fi loses messages in bursts, which this sweep does not model.
 
 ## Estimation methods
 
