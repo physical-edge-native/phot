@@ -60,6 +60,8 @@ jobs:
           git diff --exit-code docs/results/crossover.md docs/results/crossover.csv
           python scripts/crossover_tracks.py
           git diff --exit-code docs/results/crossover-tracks.md
+          python scripts/crossover_box.py
+          git diff --exit-code docs/results/crossover-box.md
       # per-seed statistics for the comparison job (written by run_s1, run_s2, run_s3)
       - if: matrix.group == 's1' || matrix.group == 's2' || matrix.group == 's3'
         uses: actions/upload-artifact@v4
