@@ -217,6 +217,28 @@ def main() -> int:
     L.append("")
     L.append(f"Check (blind share after rejoin equal to the no-failure run's, per seed, every region): "
              f"**{'equal' if blind_ok else 'not equal'}**.")
+    def pooled_share(key, w):
+        m = sum(res[key][s][w]["missed"] for s in seeds)
+        nn = sum(res[key][s][w]["near"] for s in seeds)
+        return f"{m / nn:.3f} ({m}/{nn})" if nn else "—"
+
+    def seeds_hit(key, w):
+        return sum(1 for s in seeds if res[key][s][w]["missed"] > 0)
+
+    L += ["", "## Reading (not a hypothesis)\n",
+          "Per seed, gal's rule shows no difference anywhere: in many seeds no disc comes near the failed region in a "
+          "window, so those seeds miss nothing in every case and the ranges overlap at 0. Pooled over the 10 seeds "
+          "(missed disc-steps / disc-steps within 1 m), and the number of seeds with any missed disc-step, are "
+          "descriptive only, not a difference under gal's rule:\n",
+          "| Failed region | Outage, (i) | After rejoin, (i) map as Dyne leaves it | After rejoin, (ii) map restored "
+          "(bound) | Seeds with a miss after rejoin, (i) / (ii) |",
+          "|---|---|---|---|---|",
+          f"| none | {pooled_share(('none', None), 'outage')} | {pooled_share(('none', None), 'after')} | — | "
+          f"{seeds_hit(('none', None), 'after')} |"]
+    for reg in regions:
+        L.append(f"| {reg} | {pooled_share(('i', reg), 'outage')} | {pooled_share(('i', reg), 'after')} | "
+                 f"{pooled_share(('ii', reg), 'after')} | {seeds_hit(('i', reg), 'after')} / "
+                 f"{seeds_hit(('ii', reg), 'after')} |")
     Path(a.out).write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
     return 0
