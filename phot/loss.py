@@ -1,0 +1,36 @@
+"""Message-loss draws for the links to the robot (issues #95 and #98). Written by an AI assistant (Claude Code).
+
+`two_state_lost` draws a two-state (Gilbert-Elliott, simplest form) chain: in the good state every message arrives,
+in the bad state every message is lost; good -> bad with probability q, bad -> good with probability r, once per step.
+Mean burst length 1/r, average loss p = q / (q + r). The first state is drawn from the stationary distribution.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+
+def two_state_lost(rng: np.random.Generator, n: int, p: float, burst: float) -> np.ndarray:
+    """Boolean array of n steps, True = lost. p: average loss; burst: mean burst length in steps (>= 1)."""
+    if p <= 0.0:
+        return np.zeros(n, dtype=bool)
+    r = 1.0 / burst
+    q = p * r / (1.0 - p)
+    if not (0.0 < q <= 1.0 and 0.0 < r <= 1.0):
+        raise ValueError(f"no chain for p={p}, burst={burst}")
+    u = rng.random(n + 1)
+    lost = np.empty(n, dtype=bool)
+    bad = bool(u[0] < p)
+    for k in range(n):
+        lost[k] = bad
+        bad = bool(u[k + 1] >= r) if bad else bool(u[k + 1] < q)
+    return lost
+
+
+def burst_stats(lost: np.ndarray) -> tuple[float, float | None]:
+    """Achieved loss share and mean length of runs of consecutive losses (None if nothing was lost)."""
+    lost = np.asarray(lost, dtype=bool)
+    if not lost.any():
+        return 0.0, None
+    starts = int(lost[0]) + int(np.count_nonzero(lost[1:] & ~lost[:-1]))
+    return float(lost.mean()), float(np.count_nonzero(lost)) / starts
