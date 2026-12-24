@@ -1,6 +1,7 @@
 # Results of the first comparison: robot alone, devices in the space, and both
 
-Date: 2026-12-16. Issue: [#72](https://github.com/physical-edge-native/phot/issues/72). Written by an AI assistant
+Date: 2026-12-16, updated 2026-12-25 with the studies run since (issue
+[#108](https://github.com/physical-edge-native/phot/issues/108)). Issue: [#72](https://github.com/physical-edge-native/phot/issues/72). Written by an AI assistant
 (Claude Code). Design, hypotheses and pass conditions: [the design record](../design/2026-12-12-first-comparison-perception.md).
 Instruction counts are those of the dyne pin `3e4dfb0` (issue #76; at the earlier pin `2313fb6` they were about 4–6 %
 higher, with the same maps). The verdicts below come from [comparison.md](comparison.md), which CI regenerates from the per-seed statistics; the
@@ -64,6 +65,79 @@ Each sensor received the same noise draws in every set-up, so the set-ups are pa
 - **Delay through a link.** At equal link delay, S3-i keeps its obstacle accuracy (the robot tracks with its own
   sensors), while S1b's 95th-percentile error grows to 0.38–0.49 m at d = 9 and 12.
 
+## Studies added since 2026-12-16
+
+Each study had its definition and hypotheses fixed in a design record before it was run; the verdicts below are those
+of its table, under the same rule (at least 5 seeds each, per-seed ranges that do not overlap). "Missed share" is the
+share of steps with a disc within 1 m of the robot for which the robot has no estimate within 0.5 m of it.
+
+### Message loss on the links to the robot ([loss-sweep.md](loss-sweep.md))
+
+Each message to the robot is lost independently with probability p = 0, 10, 20 or 30 %; the robot keeps the last
+estimate it received. Discs scenario, at d = 0 and 2 steps.
+
+- **L1 fails in its first part.** Only S1b's missed share rises and differs (at 30 %: 0.271–0.385 at d = 0, against
+  0.000–0.175 without loss). S2's (0.000–0.021) and S3-ii's (0.000–0.129) do not differ from their values without
+  loss. S1a and S3-i receive no estimate over the link during the run, so loss cannot reach them.
+- **L1's second part (least in S3-i) is not shown.** S3-i is lower than S1b and differs; against S1a, S2 and S3-ii
+  no difference is shown.
+- The 95th-percentile error differs from its value without loss in no set-up.
+
+### Loss in bursts ([bursty-loss.md](bursty-loss.md), [bursty-loss-fixed.md](bursty-loss-fixed.md))
+
+Losses come in bursts (a two-state model) of mean 3 or 10 messages, at the same average loss; in the second run each
+path, seed and link loses exactly the same share, so only the burst length changes.
+
+- **No burst setting differs** from independent (or isolated) losses, in any set-up or measure. B1 and F1 hold for
+  bursts of 3 only in the weak sense ("no difference shown"); the parts that expected bursts of 10, or a higher
+  error with bursts of 3 (B2, F2), are not shown.
+- Descriptive only, not a difference under the rule: the worst seed moves with the burst length. At 30 % with the
+  share held fixed, S2's largest missed share over the seeds goes 0.009 → 0.012 → 0.066 (isolated → bursts of 3 →
+  bursts of 10), S1b's 0.427 → 0.479 → 0.498.
+
+### A region of the devices failing in S2 ([s2-failure.md](s2-failure.md))
+
+Each region of Dyne's 3 × 3 split fails in turn, with the sensors inside it, at robot step 60. A failure is a
+region with its sensors, not one named device: three regions hold no sensors, one holds three devices' sensors.
+
+- **Where the devices' set-up is worse.** The failed region is left empty in Dyne's map, and phot reads it as solid.
+  For the regions holding sensors, the share of the area within 1 m that is not observed reaches 0.363 (region 4),
+  and the missed share of disc-steps within 1 m reaches 0.355 (region 4) and 0.293 (region 1), against 0.000 without a failure.
+- A region with no sensors loses only computation, yet the shape error near the robot can grow: 95th percentile up
+  to 0.27 m (region 0), against 0.019 m without a failure.
+- If the link to the robot is lost, the robot in S2 has nothing of its own: every disc-step near it is missed (by
+  construction, not simulated). In S1a and S3 the robot keeps its own sensors.
+
+### Devices coming back in S2 ([s2-rejoin.md](s2-rejoin.md))
+
+The failed region's sensors come back at robot step 120, for phot's obstacle estimator and the blind share.
+
+- **J1 holds in all six regions with sensors, in the weak sense:** with the map restored at rejoin (a best-case
+  bound), the missed share after rejoin shows no difference from the run without a failure.
+- **J2 is not shown:** with the map as Dyne leaves it (the region still empty), many seeds have no disc near the
+  region and miss nothing, so the ranges overlap at 0. Pooled over the seeds (descriptive), the missed share after
+  rejoin is 0.192 (region 1) and 0.311 (region 4) with the map left empty, against 0.017 and 0.015 with it restored.
+  Only 344 disc-steps near the robot fall after rejoin in all.
+
+### Raw data to a central machine or summaries from the devices ([crossover-summary.md](crossover-summary.md))
+
+A separate study (its own [design record](../design/2026-12-19-raw-or-summary-crossover.md)): (a) every device
+sends its raw readings to one central machine; (b) the devices run Dyne's split shape solver and exchange rays
+between regions; (b′) each device maps only its own rays and sends a summary. Bytes are counted for all nine devices
+per step, along the number of zones per sensor.
+
+- **R1 is refuted** as written: counting the exchange once per row of zones, (b) sends more than (a) both at one zone
+  and at 8 × 8 (252,805 against 57,024 bytes per step); Dyne's hand-over of rays carries almost all of (b)'s bytes.
+  Read as simulated in 2D, (b) is lower at 8 × 8 (31,969 bytes).
+- **R1′ is refuted:** (b′) is lower than (a) at every simulated point (265 against 57,024 bytes at 8 × 8), so there
+  is no crossover in this range.
+- **R2 fails** for both summaries at one zone (more discs missed on every path), and for (b′) also at 48 × 64 (map
+  95th-percentile error 11 mm above (a)'s).
+- **R3 holds:** (a)'s devices compute nothing; (b)'s largest device runs 0.9–25.6 million instructions per step,
+  (b′)'s 6.8–12.0 million.
+- After the box is moved (at 48 × 64 zones), (b′) never makes half of its new place solid within the run; (a) does so after 19 steps
+  and (b) after 29 ([crossover-box.md](crossover-box.md)).
+
 ## How to read the verdicts
 
 - Measures that do not depend on the seed (map bytes, the shape solver's instructions, blind share in the static
@@ -82,9 +156,12 @@ Each sensor received the same noise draws in every set-up, so the set-ups are pa
 - **No tuning.** The estimator's parameters are those fixed before the first measurement; no set-up was tuned.
 - **The robot sends nothing in S3.** Its readings do not improve the devices' map; a variant where they do is left
   for its own issue.
-- **The link is simulated** as a fixed delay of d steps (M4), with no loss or bandwidth limit, and the devices'
-  hand-over to the robot in S2 and S3 at d = 0 is ideal.
-- **Devices failing or rejoining** cannot yet be run together with moving sensors in Dyne's simulator (dyne#373), so
-  the failure measure is not in this comparison for S1 and S3.
+- **The link is simulated** as a fixed delay of d steps (M4) with message loss, independent or in bursts, and no
+  bandwidth limit; the devices' hand-over to the robot in S2 and S3 at d = 0 is ideal. The loss models are not
+  fitted to a measured network.
+- **Devices failing and coming back** are measured for S2 only, as a region of Dyne's split with its sensors, at one
+  failure step and with Dyne's default detection. They cannot yet be run with moving sensors in Dyne's simulator
+  (dyne#373), so S1 and S3 are not covered. The shape map's own rejoin is not covered either: the shape solver (now
+  in biot) does not yet accept a rejoin in Dyne's simulator (biot#4).
 - **GPU time** for S1a is not given: the GPU's peak rate (M4) has not been supplied.
 - The robot's position is known; the room is 2D; all values are from simulation, not hardware.
