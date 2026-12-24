@@ -58,6 +58,8 @@ jobs:
         run: |
           python scripts/run_s2_failure.py
           git diff --exit-code docs/results/s2-failure.md
+          python scripts/run_s2_rejoin.py
+          git diff --exit-code docs/results/s2-rejoin.md
       - if: matrix.group == 'crossover'
         run: |
           python scripts/run_crossover.py

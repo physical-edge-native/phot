@@ -196,6 +196,40 @@ Level-1 choices, the recommendations of issue #74 (the coordinator can overrule 
   simulated.
 - **Rejoin (Q4).** Devices coming back are left out of this first measure, and stated as such.
 
+## Devices coming back in S2 (fixed 2026-12-24, before running; issue #101)
+
+The failure measure above leaves devices coming back out. At phot's dyne pin, `dyne-sim2d` refuses `--rejoin` and
+`--return` for the shape solver (it does not export `dyne_set_step`), so **the shape map's rejoin is not covered
+here**. The shape solver now lives in biot; the work is requested there as biot#4 (`sdf2d-grid-actor` to export
+`dyne_set_step`, `biot-sim2d` to accept `--rejoin`/`--return`; no date). Measuring the shape map's rejoin then needs
+phot to run that solver at a pinned commit, which is its own issue. The coordinator decided (2026-12-24) to measure the rejoin now for what phot computes itself: the obstacle
+estimator and the blind share. Level-1 choices, fixed before running:
+
+- **What fails and comes back.** As above: a region of the 3 × 3 split with the sensors inside it fails at robot
+  step 60; its sensors come back at **robot step 120** (an outage of 4 s, leaving about 250 steps of each path after
+  it). Only the six regions that hold sensors are run; the three with none have nothing to bring back to phot's
+  estimator. One tracker runs through the whole path; from step 120 it again gets the returning sensors' readings.
+- **Which shape map the readings are read against.** The obstacle estimator keeps readings only where the shape map
+  says free space. Two cases, both reported:
+  - **(i) map as Dyne leaves it:** the failed run's maps throughout, so the failed region stays empty (read as solid)
+    and returning readings that land inside it are still not candidates. This is what the pin gives.
+  - **(ii) map restored at rejoin:** from step 120 the maps of the run with no failure. This is a **bound**, as if
+    the shape map came back at once and complete; it is not something Dyne does at the pin.
+- **Windows and measures.** Discs scenario, paths P1–P3 pooled per seed, seeds 0–9, frames drawn as in S2. Within
+  1 m of the robot, in three windows (before the failure, robot steps 0–59; outage, steps
+  60–119; after rejoin, steps 120 to the end): missed share of disc-steps, longest delay to within 10 cm, mean blind
+  share. The run with no failure is the reference in the same windows.
+- **Hypothesis J1 (bound).** In case (ii), the missed share after rejoin does not differ from the no-failure run's
+  in the same window, for every region with sensors (holds if gal's rule shows no difference; fails if it shows one).
+- **Hypothesis J2 (at the pin).** In case (i), for regions 1 and 4 (the two whose failure gave the largest missed
+  share in the measure above, 0.29 and 0.36), the missed share after rejoin is higher than the no-failure run's and
+  differs under gal's rule, because readings inside the still-empty region are dropped. A part whose ranges overlap
+  is "not shown".
+- **Not a hypothesis.** The blind share counts only the sensors' rays, so it returns to the no-failure value by
+  construction in both cases; it is reported as a check.
+- **Limits.** The shape map's rejoin is not covered (case (ii) is only a bound); one failure step and one rejoin
+  step; the returning device keeps its old calibration and pose; Dyne's default failure detection.
+
 ## Message loss on the links to the robot (fixed 2026-12-24, before running; issue #95)
 
 gal's measure R (robustness under message loss of 0–30 %). Level-1 choices: the recommendations of issue #95 with the
@@ -263,6 +297,34 @@ running.
   against them are recorded as they are.
 - **Limit.** The two-state chain has no memory beyond the current state, a burst loses every message, and the two
   links' bursts are independent of each other; a shared outage (both directions at once) is not modelled.
+
+## Bursty message loss with the achieved loss held fixed (fixed 2026-12-24, before running; issue #105)
+
+In the bursty sweep above, the share each seed actually loses varies widely with bursts (bursts of 10 at 15 %: 5–32 %
+per seed), so its per-seed ranges mix burst length with the amount of loss. The coordinator decided (2026-12-24) not
+to add seeds and to hold the achieved loss fixed instead. Level-1 choices, fixed before running:
+
+- **Draws.** For each path, seed, link and p ∈ {15, 30} %, exactly K = round(p · n) of the n steps are lost (n = the
+  path's steps). Burst lengths are drawn from a geometric distribution with the chosen mean b until they sum to at
+  least K; the last is cut so that they sum to exactly K. The bursts are then placed at random among the n − K
+  delivered steps, at distinct gaps, so no two bursts touch and each keeps its length. One generator per seed and
+  setting (33 000 + seed for b = 1, 34 000 + seed for b = 3, 35 000 + seed for b = 10); per p, the uplink is drawn
+  first, then the downlink.
+- **Settings.** Mean bursts b = 1, 3 and 10. b = 1 means every loss is isolated, which is the **reference** here (it
+  replaces the independent draws of the sweep above, whose achieved loss also varied). The achieved share (exact by
+  construction) and mean burst length per seed are reported.
+- **Same as the sweep above.** Set-ups, discs scenario, paths P1–P3 pooled per seed, seeds 0–9, d = 0 and 2,
+  measures, "keep the last estimate received", and gal's "differ" rule, each setting against b = 1 at equal p and d.
+- **Hypothesis F1 (missed share).** In S2, S3-ii and S1b, the missed share with b = 3 does not differ from b = 1
+  (holds if no difference is shown), and with b = 10 it is higher and differs, at p = 30 % and d = 0 and 2. The
+  reason is the same as B1's: bursts of 3 rarely outlast the 12-step gate hold, and bursts of 10 often do.
+- **Hypothesis F2 (accuracy).** In S2 and S3-ii, the 95th-percentile obstacle error is higher with b = 3 than with
+  b = 1 and differs, at p = 30 %.
+- Each part is judged on its own, as for B1 and B2. Holding the loss fixed removes one source of spread, but not the
+  other: seeds still differ in how often discs come near the robot (S1a's missed share alone spans 0–0.175). So the
+  parts may still be "not shown"; that is recorded as it is.
+- **Limit.** The bursts are placed uniformly at random, independently on the two links;
+  the last burst is cut to make the total exact, so the achieved mean burst can be slightly below b.
 
 ## Estimation methods
 
