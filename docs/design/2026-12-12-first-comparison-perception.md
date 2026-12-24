@@ -256,8 +256,11 @@ running.
   with independent loss and differs, at p = 30 %: a kept estimate goes stale by 4 cm per step before it is lost.
 - **Not a hypothesis.** S1a and S3-i have no estimate on the link during the run, so they do not change; they are shown
   as the reference. At p = 15 % the results are reported without a pass or fail.
-- Each part of B1 and B2 is judged on its own; a part whose ranges overlap is "not shown". Results against them are
-  recorded as they are.
+- Each part of B1 and B2 is judged on its own, per set-up and d. A part that claims a difference holds if gal's rule
+  shows it in the stated direction, fails if the rule shows the opposite, and is "not shown" if the ranges overlap.
+  The part that claims no difference (bursts of 3, B1) holds if the ranges overlap and fails if the rule shows a
+  difference; gal's rule cannot show equality, so "holds" there means only that no difference was shown. Results
+  against them are recorded as they are.
 - **Limit.** The two-state chain has no memory beyond the current state, a burst loses every message, and the two
   links' bursts are independent of each other; a shared outage (both directions at once) is not modelled.
 
