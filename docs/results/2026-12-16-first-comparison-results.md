@@ -81,7 +81,7 @@ estimate it received. Discs scenario, at d = 0 and 2 steps.
   loss. S1a and S3-i receive no estimate over the link during the run, so loss cannot reach them.
 - **L1's second part (least in S3-i) is not shown.** S3-i is lower than S1b and differs; against S1a, S2 and S3-ii
   no difference is shown.
-- The 95th-percentile error differs from its value without loss in no set-up.
+- The 95th-percentile error of the obstacle estimates differs from its value without loss in no set-up.
 
 ### Loss in bursts ([bursty-loss.md](bursty-loss.md), [bursty-loss-fixed.md](bursty-loss-fixed.md))
 
@@ -90,7 +90,7 @@ path, seed and link loses exactly the same share, so only the burst length chang
 
 - **No burst setting differs** from independent (or isolated) losses, in any set-up or measure. B1 and F1 hold for
   bursts of 3 only in the weak sense ("no difference shown"); the parts that expected bursts of 10, or a higher
-  error with bursts of 3 (B2, F2), are not shown.
+  95th-percentile obstacle error with bursts of 3 (B2, F2), are not shown.
 - Descriptive only, not a difference under the rule: the worst seed moves with the burst length. At 30 % with the
   share held fixed, S2's largest missed share over the seeds goes 0.009 → 0.012 → 0.066 (isolated → bursts of 3 →
   bursts of 10), S1b's 0.427 → 0.479 → 0.498.
@@ -103,8 +103,8 @@ region with its sensors, not one named device: three regions hold no sensors, on
 - **Where the devices' set-up is worse.** The failed region is left empty in Dyne's map, and phot reads it as solid.
   For the regions holding sensors, the share of the area within 1 m that is not observed reaches 0.363 (region 4),
   and the missed share of disc-steps within 1 m reaches 0.355 (region 4) and 0.293 (region 1), against 0.000 without a failure.
-- A region with no sensors loses only computation, yet the shape error near the robot can grow: 95th percentile up
-  to 0.27 m (region 0), against 0.019 m without a failure.
+- A region with no sensors loses only computation, yet the 95th-percentile shape error within 1 m of the robot
+  (scored at observed points only) can grow: up to 0.27 m (region 0), against 0.019 m without a failure.
 - If the link to the robot is lost, the robot in S2 has nothing of its own: every disc-step near it is missed (by
   construction, not simulated). In S1a and S3 the robot keeps its own sensors.
 
@@ -131,8 +131,8 @@ per step, along the number of zones per sensor.
   Read as simulated in 2D, (b) is lower at 8 × 8 (31,969 bytes).
 - **R1′ is refuted:** (b′) is lower than (a) at every simulated point (265 against 57,024 bytes at 8 × 8), so there
   is no crossover in this range.
-- **R2 fails** for both summaries at one zone (more discs missed on every path), and for (b′) also at 48 × 64 (map
-  95th-percentile error 11 mm above (a)'s).
+- **R2 fails** for both summaries at one zone (more discs missed on every path), and for (b′) also at 48 × 64 (its
+  95th-percentile shape error of the map is 11 mm above (a)'s).
 - **R3 holds:** (a)'s devices compute nothing; (b)'s largest device runs 0.9–25.6 million instructions per step,
   (b′)'s 6.8–12.0 million.
 - After the box is moved (at 48 × 64 zones), (b′) never makes half of its new place solid within the run; (a) does so after 19 steps
