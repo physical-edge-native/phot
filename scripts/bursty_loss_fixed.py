@@ -29,7 +29,7 @@ from loss_sweep import DS, SETUPS, pooled, run_seed  # noqa: E402
 from run_s1 import robot_maps  # noqa: E402
 
 from phot.dynemap import DyneMap  # noqa: E402
-from phot.loss import burst_stats, fixed_lost  # noqa: E402
+from phot.loss import fixed_lost, pooled_burst_stats  # noqa: E402
 from phot.obstacles import ObstacleParams  # noqa: E402
 from phot.paths import headings, load_paths, positions  # noqa: E402
 from phot.scenarios import load_obstacles  # noqa: E402
@@ -111,7 +111,7 @@ def main() -> int:
          "| Burst setting | p | Share lost | Mean burst (frames) |", "|---|---|---|---|"]
     for b in BURSTS:
         for p in PS[1:]:
-            st = [burst_stats(np.concatenate(draws[s][(b, p)])) for s in seeds]
+            st = [pooled_burst_stats(draws[s][(b, p)]) for s in seeds]
             L.append(f"| {label(b)} | {int(round(p * 100))} % | {fmt_range([x[0] for x in st])} | "
                      f"{fmt_range([x[1] for x in st])} |")
     L += ["", "## Results\n",

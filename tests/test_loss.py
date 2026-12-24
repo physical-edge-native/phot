@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from phot.loss import burst_stats, fixed_lost, two_state_lost
+from phot.loss import burst_stats, fixed_lost, pooled_burst_stats, two_state_lost
 
 
 class TwoStateLossTest(unittest.TestCase):
@@ -45,6 +45,11 @@ class FixedLossTest(unittest.TestCase):
     def test_deterministic(self):
         a = fixed_lost(np.random.default_rng(5), 375, 112, 3)
         self.assertTrue(np.array_equal(a, fixed_lost(np.random.default_rng(5), 375, 112, 3)))
+
+    def test_pooled_counts_runs_per_array(self):
+        a, b = np.array([0, 0, 1], dtype=bool), np.array([1, 0, 0], dtype=bool)
+        self.assertEqual(burst_stats(np.concatenate([a, b]))[1], 2.0)  # joined: one run of 2
+        self.assertEqual(pooled_burst_stats([a, b]), (2 / 6, 1.0))  # separate: two runs of 1
 
 
 if __name__ == "__main__":
