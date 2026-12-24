@@ -298,6 +298,34 @@ running.
 - **Limit.** The two-state chain has no memory beyond the current state, a burst loses every message, and the two
   links' bursts are independent of each other; a shared outage (both directions at once) is not modelled.
 
+## Bursty message loss with the achieved loss held fixed (fixed 2026-12-24, before running; issue #105)
+
+In the bursty sweep above, the share each seed actually loses varies widely with bursts (bursts of 10 at 15 %: 5–32 %
+per seed), so its per-seed ranges mix burst length with the amount of loss. The coordinator decided (2026-12-24) not
+to add seeds and to hold the achieved loss fixed instead. Level-1 choices, fixed before running:
+
+- **Draws.** For each path, seed, link and p ∈ {15, 30} %, exactly K = round(p · n) of the n steps are lost (n = the
+  path's steps). Burst lengths are drawn from a geometric distribution with the chosen mean b until they sum to at
+  least K; the last is cut so that they sum to exactly K. The bursts are then placed at random among the n − K
+  delivered steps, at distinct gaps, so no two bursts touch and each keeps its length. One generator per seed and
+  setting (33 000 + seed for b = 1, 34 000 + seed for b = 3, 35 000 + seed for b = 10); per p, the uplink is drawn
+  first, then the downlink.
+- **Settings.** Mean bursts b = 1, 3 and 10. b = 1 means every loss is isolated, which is the **reference** here (it
+  replaces the independent draws of the sweep above, whose achieved loss also varied). The achieved share (exact by
+  construction) and mean burst length per seed are reported.
+- **Same as the sweep above.** Set-ups, discs scenario, paths P1–P3 pooled per seed, seeds 0–9, d = 0 and 2,
+  measures, "keep the last estimate received", and gal's "differ" rule, each setting against b = 1 at equal p and d.
+- **Hypothesis F1 (missed share).** In S2, S3-ii and S1b, the missed share with b = 3 does not differ from b = 1
+  (holds if no difference is shown), and with b = 10 it is higher and differs, at p = 30 % and d = 0 and 2. The
+  reason is the same as B1's: bursts of 3 rarely outlast the 12-step gate hold, and bursts of 10 often do.
+- **Hypothesis F2 (accuracy).** In S2 and S3-ii, the 95th-percentile obstacle error is higher with b = 3 than with
+  b = 1 and differs, at p = 30 %.
+- Each part is judged on its own, as for B1 and B2. Holding the loss fixed removes one source of spread, but not the
+  other: seeds still differ in how often discs come near the robot (S1a's missed share alone spans 0–0.175). So the
+  parts may still be "not shown"; that is recorded as it is.
+- **Limit.** The bursts are placed uniformly at random, independently on the two links;
+  the last burst is cut to make the total exact, so the achieved mean burst can be slightly below b.
+
 ## Estimation methods
 
 All set-ups use the **same estimators**, so that only where they run and which sensors feed them changes:
