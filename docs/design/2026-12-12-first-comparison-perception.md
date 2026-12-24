@@ -196,6 +196,26 @@ Level-1 choices, the recommendations of issue #74 (the coordinator can overrule 
   simulated.
 - **Rejoin (Q4).** Devices coming back are left out of this first measure, and stated as such.
 
+## Message loss on the links to the robot (fixed 2026-12-24, before running; issue #95)
+
+gal's measure R (robustness under message loss of 0–30 %). Level-1 choices: the recommendations of issue #95 with the
+coordinator's three additions there (2026-12-24), all fixed before running.
+
+- **Links.** The link that carries the estimate to the robot: cloud → robot in S1b, devices → robot in S2 and S3 (map
+  changes and tracks); and the robot → cloud uplink in S1b (a lost frame is a step the cloud does not see).
+- **Loss.** Each message (one per link per step) is lost with probability p ∈ {0, 10, 20, 30} %, independently, from
+  a seeded generator (30 000 + seed); the same draws for every set-up at a given p.
+- **On a loss** the robot keeps the last estimate it received (no prediction). A lost map-change message is re-sent with
+  the next one, so rule (b)'s copy is within 5 mm once it arrives.
+- **Measures.** Obstacle error (95th percentile), missed share and longest delay within 1 m of the robot, discs
+  scenario, 10 seeds, three paths, at d = 0 and at d = 2 (S1b's main case); gal's rule between p = 0 and each p, and
+  between set-ups at equal p. **S1a is shown at every p as the reference with no link** (its values do not change with p).
+- **Hypothesis L1.** The missed share grows with p in every set-up, and least in S3-i (the robot tracks with its own
+  sensors and only the map comes over the link), under "differ" at p = 30 %. "Least in S3-i" holds only if S3-i's
+  missed share at p = 30 % is lower than each other set-up's and differs from each under gal's rule; if it is lower but
+  the ranges overlap, it is "not shown". A result against it is recorded as it is.
+- **Limit.** Each message is lost independently; real Wi-Fi loses messages in bursts, which this sweep does not model.
+
 ## Estimation methods
 
 All set-ups use the **same estimators**, so that only where they run and which sensors feed them changes:
@@ -284,7 +304,7 @@ Each can fail; a failed hypothesis is reported as a result.
   Caveats: which of the paper's paired numbers is its baseline is inferred from the ratios it states; the percentages
   in its section V-B do not match its numbers exactly; message size, message rate and the server's location are not
   stated. **Loss** has no source. The first S1b and S3 tables (2026-12-16) use the delays above with no loss and no
-  bandwidth limit, stated as a limit in the results record; a loss swept as a parameter is left for its own issue.
+  bandwidth limit, stated as a limit in the results record; a loss swept as a parameter is defined in the section on message loss (issue #95).
 - **M5:** no total cost in the first comparison. Counts of devices in the space and of boards on the robot are
   reported per set-up, in a form to which cost can be added once the price table (dyne#314, dyne#315) is agreed.
 
