@@ -1,0 +1,169 @@
+"""First comparison: bursty message loss on the links to the robot (issue #98).
+
+Written by an AI assistant (Claude Code). Definition fixed before running: design record
+docs/design/2026-12-12-first-comparison-perception.md, section "Bursty message loss". Usage:
+python scripts/bursty_loss.py [--out docs/results/bursty-loss.md]. Needs scripts/dyne_room.sh to have run.
+
+- Everything but the loss draws is the sweep of scripts/loss_sweep.py (set-ups, discs scenario, paths P1-P3 pooled per
+  seed, seeds 0-9, d = 0 and 2, measures, "keep the last estimate received").
+- Average loss p in {0, 15, 30} %. Burst settings: independent (the draws of loss_sweep.py, generator 30 000 + seed),
+  and two-state chains with mean bursts of 3 (generator 31 000 + seed) and 10 frames (32 000 + seed): per p, the
+  uplink's chain is drawn first, then the downlink's. As in loss_sweep.py, each path's run starts its generators anew.
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from crossover_tracks import rng as fmt_range, verdict  # noqa: E402
+from loss_sweep import DS, SETUPS, pooled, run_seed  # noqa: E402
+from run_s1 import robot_maps  # noqa: E402
+
+from phot.dynemap import DyneMap  # noqa: E402
+from phot.loss import burst_stats, two_state_lost  # noqa: E402
+from phot.obstacles import ObstacleParams  # noqa: E402
+from phot.paths import headings, load_paths, positions  # noqa: E402
+from phot.scenarios import load_obstacles  # noqa: E402
+from phot.scene import load_scene  # noqa: E402
+from phot.sensors import SensorModel, robot_sensor_poses  # noqa: E402
+
+PS = (0.0, 0.15, 0.3)
+BURSTS = ("independent", 3, 10)
+GEN = {"independent": 30_000, 3: 31_000, 10: 32_000}
+
+
+def links_for(seed, draws):
+    """The loss cases of one seed for run_seed; records the lost masks in `draws` for the achieved statistics."""
+    def links(n):
+        cases = []
+        rng = np.random.default_rng(GEN["independent"] + seed)
+        u_up, u_down = rng.random(n), rng.random(n)
+        for p in PS:
+            cases.append(("independent", p, u_up >= p, u_down >= p))
+            draws.setdefault(("independent", p), []).extend([u_up < p, u_down < p])
+        for b in (3, 10):
+            rng = np.random.default_rng(GEN[b] + seed)
+            for p in PS[1:]:
+                up_lost = two_state_lost(rng, n, p, b)
+                down_lost = two_state_lost(rng, n, p, b)
+                cases.append((b, p, ~up_lost, ~down_lost))
+                draws.setdefault((b, p), []).extend([up_lost, down_lost])
+        return cases
+    return links
+
+
+def label(b):
+    return "independent" if b == "independent" else f"bursts of {b}"
+
+
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(ROOT / "docs" / "results" / "bursty-loss.md"))
+    a = ap.parse_args()
+    cfgp = load_paths(ROOT / "scenarios" / "paths.json")
+    cfgo = load_obstacles(ROOT / "scenarios" / "obstacles.json")
+    sc = load_scene(ROOT / cfgp["room"])
+    room_text = (ROOT / cfgp["room"]).read_text(encoding="utf-8")
+    model = SensorModel()
+    params = ObstacleParams()
+    like = DyneMap(ROOT / "target" / "dyne-room" / "tutorial" / "shape.vti")
+    seeds = list(range(10))
+    runs = {s: {} for s in seeds}
+    draws = {s: {} for s in seeds}  # seed -> (burst, p) -> lost masks over paths and links
+    for name, poly in cfgp["paths"].items():
+        poly = np.asarray(poly, dtype=np.float64)
+        rpos = positions(poly, cfgp["speed_m_per_s"], cfgp["step_s"])
+        rhd = headings(poly, rpos)
+        poses = [robot_sensor_poses(p[0], p[1], h) for p, h in zip(rpos, rhd)]
+        rmaps = robot_maps(room_text, poses, like, 1, None, f"{name}-static")[0]  # S1's cold start
+        for seed in seeds:
+            out, discs = run_seed(name, rpos, rhd, rmaps, like, sc, model, seed, cfgp, cfgo, params,
+                                  links=links_for(seed, draws[seed]))
+            for key, tracks in out.items():
+                runs[seed].setdefault(key, []).append((tracks, discs, rpos))
+        print(f"{name}: done", flush=True)
+    per_seed = {}  # (setup, d, p, burst) -> list over seeds
+    for seed in seeds:
+        for key, tr in runs[seed].items():
+            per_seed.setdefault(key, []).append(pooled(tr, params))
+
+    def col(s, d, p, b, m):
+        return [x[m] for x in per_seed[(s, d, p, b)]]
+
+    dyne = subprocess.run(["git", "-C", "third_party/dyne", "rev-parse", "--short", "HEAD"], cwd=ROOT,
+                          capture_output=True, text=True).stdout.strip()
+    L = ["# First comparison: bursty message loss on the links to the robot\n",
+         f"Generated by `scripts/bursty_loss.py` with dyne `{dyne}`, seeds 0–9, paths P1–P3 pooled per seed; CI "
+         "regenerates it and fails if it differs. Written by an AI assistant (Claude Code). Definition and hypotheses "
+         "fixed before running: design record, section \"Bursty message loss\" (issue #98). Discs scenario. Each link "
+         "loses messages either independently (as in `loss-sweep.md`) or in bursts from a two-state chain with the "
+         "same average loss p and a mean burst of 3 or 10 frames (1/15 s each). S1a has no link and S3-i receives "
+         "only the map, sent before the run; both are the reference. Ranges are min–max over the 10 seeds (number "
+         "with a value); \"vs independent\" is gal's rule against independent loss at the same p and d.\n",
+         "## Loss actually drawn\n",
+         "Per seed, pooled over the three paths and both links: share of messages lost, and mean length of a run of "
+         "consecutive losses.\n",
+         "| Burst setting | p | Share lost | Mean burst (frames) |",
+         "|---|---|---|---|"]
+    for b in BURSTS:
+        for p in PS[1:]:
+            st = [burst_stats(np.concatenate(draws[s][(b, p)])) for s in seeds]
+            L.append(f"| {label(b)} | {int(round(p * 100))} % | {fmt_range([x[0] for x in st])} | "
+                     f"{fmt_range([x[1] for x in st])} |")
+    L += ["", "## Results\n",
+          "| Set-up | d (steps) | p | Burst setting | Missed share | vs independent | Error P95 (m) | vs independent "
+          "| Longest delay (steps) |",
+          "|---|---|---|---|---|---|---|---|---|"]
+    for s in SETUPS:
+        for d in DS:
+            for p in PS:
+                for b in (BURSTS if p > 0 else BURSTS[:1]):
+                    m, e = col(s, d, p, b, "missed"), col(s, d, p, b, "p95")
+                    dl = [x for x in col(s, d, p, b, "delay") if x is not None]
+                    ind = b == "independent"
+                    vm = "—" if ind else verdict(m, col(s, d, p, "independent", "missed"))
+                    ve = "—" if ind else verdict(e, col(s, d, p, "independent", "p95"))
+                    L.append(f"| {s} | {d} | {int(round(p * 100))} % | {label(b)} | {fmt_range(m)} | {vm} | "
+                             f"{fmt_range(e)} | {ve} | {max(dl) if dl else '—'} |")
+
+    def claim(v, want):
+        if v == want:
+            return "holds"
+        return "not shown" if v == "no difference shown" else "fails"
+
+    L += ["", "## Hypotheses (judged at p = 30 %)\n",
+          "B1: missed share with bursts of 3 does not differ from independent loss (holds if no difference is shown; "
+          "gal's rule cannot show equality), and with bursts of 10 it is higher and differs. B2: 95th-percentile "
+          "error with bursts of 3 is higher than with independent loss and differs.\n",
+          "| Part | Set-up | d | Burst setting | Rule's reading | Outcome |",
+          "|---|---|---|---|---|---|"]
+    for s in ("S1b", "S2", "S3-ii"):
+        for d in DS:
+            ind = col(s, d, 0.3, "independent", "missed")
+            v3 = verdict(col(s, d, 0.3, 3, "missed"), ind)
+            L.append(f"| B1 | {s} | {d} | bursts of 3 | {v3} | "
+                     f"{'holds' if v3 == 'no difference shown' else 'fails'} |")
+            v10 = verdict(col(s, d, 0.3, 10, "missed"), ind)
+            L.append(f"| B1 | {s} | {d} | bursts of 10 | {v10} | {claim(v10, 'higher')} |")
+    for s in ("S2", "S3-ii"):
+        for d in DS:
+            v = verdict(col(s, d, 0.3, 3, "p95"), col(s, d, 0.3, "independent", "p95"))
+            L.append(f"| B2 | {s} | {d} | bursts of 3 | {v} | {claim(v, 'higher')} |")
+    Path(a.out).write_text("\n".join(L) + "\n", encoding="utf-8")
+    print("\n".join(L))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
