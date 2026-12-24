@@ -200,7 +200,9 @@ Level-1 choices, the recommendations of issue #74 (the coordinator can overrule 
 
 The failure measure above leaves devices coming back out. At phot's dyne pin, `dyne-sim2d` refuses `--rejoin` and
 `--return` for the shape solver (it does not export `dyne_set_step`), so **the shape map's rejoin is not covered
-here**. The coordinator decided (2026-12-24) to measure the rejoin now for what phot computes itself: the obstacle
+here**. The shape solver now lives in biot; the work is requested there as biot#4 (`sdf2d-grid-actor` to export
+`dyne_set_step`, `biot-sim2d` to accept `--rejoin`/`--return`; no date). Measuring the shape map's rejoin then needs
+phot to run that solver at a pinned commit, which is its own issue. The coordinator decided (2026-12-24) to measure the rejoin now for what phot computes itself: the obstacle
 estimator and the blind share. Level-1 choices, fixed before running:
 
 - **What fails and comes back.** As above: a region of the 3 × 3 split with the sensors inside it fails at robot
