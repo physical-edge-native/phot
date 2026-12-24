@@ -196,6 +196,38 @@ Level-1 choices, the recommendations of issue #74 (the coordinator can overrule 
   simulated.
 - **Rejoin (Q4).** Devices coming back are left out of this first measure, and stated as such.
 
+## Devices coming back in S2 (fixed 2026-12-24, before running; issue #101)
+
+The failure measure above leaves devices coming back out. At phot's dyne pin, `dyne-sim2d` refuses `--rejoin` and
+`--return` for the shape solver (it does not export `dyne_set_step`), so **the shape map's rejoin is not covered
+here**. The coordinator decided (2026-12-24) to measure the rejoin now for what phot computes itself: the obstacle
+estimator and the blind share. Level-1 choices, fixed before running:
+
+- **What fails and comes back.** As above: a region of the 3 × 3 split with the sensors inside it fails at robot
+  step 60; its sensors come back at **robot step 120** (an outage of 4 s, leaving about 250 steps of each path after
+  it). Only the six regions that hold sensors are run; the three with none have nothing to bring back to phot's
+  estimator. One tracker runs through the whole path; from step 120 it again gets the returning sensors' readings.
+- **Which shape map the readings are read against.** The obstacle estimator keeps readings only where the shape map
+  says free space. Two cases, both reported:
+  - **(i) map as Dyne leaves it:** the failed run's maps throughout, so the failed region stays empty (read as solid)
+    and returning readings that land inside it are still not candidates. This is what the pin gives.
+  - **(ii) map restored at rejoin:** from step 120 the maps of the run with no failure. This is a **bound**, as if
+    the shape map came back at once and complete; it is not something Dyne does at the pin.
+- **Windows and measures.** Discs scenario, paths P1–P3 pooled per seed, seeds 0–9, frames drawn as in S2. Within
+  1 m of the robot, in three windows (before the failure, robot steps 0–59; outage, steps
+  60–119; after rejoin, steps 120 to the end): missed share of disc-steps, longest delay to within 10 cm, mean blind
+  share. The run with no failure is the reference in the same windows.
+- **Hypothesis J1 (bound).** In case (ii), the missed share after rejoin does not differ from the no-failure run's
+  in the same window, for every region with sensors (holds if gal's rule shows no difference; fails if it shows one).
+- **Hypothesis J2 (at the pin).** In case (i), for regions 1 and 4 (the two whose failure gave the largest missed
+  share in the measure above, 0.29 and 0.36), the missed share after rejoin is higher than the no-failure run's and
+  differs under gal's rule, because readings inside the still-empty region are dropped. A part whose ranges overlap
+  is "not shown".
+- **Not a hypothesis.** The blind share counts only the sensors' rays, so it returns to the no-failure value by
+  construction in both cases; it is reported as a check.
+- **Limits.** The shape map's rejoin is not covered (case (ii) is only a bound); one failure step and one rejoin
+  step; the returning device keeps its old calibration and pose; Dyne's default failure detection.
+
 ## Message loss on the links to the robot (fixed 2026-12-24, before running; issue #95)
 
 gal's measure R (robustness under message loss of 0–30 %). Level-1 choices: the recommendations of issue #95 with the
