@@ -216,6 +216,54 @@ coordinator's three additions there (2026-12-24), all fixed before running.
   the ranges overlap, it is "not shown". A result against it is recorded as it is.
 - **Limit.** Each message is lost independently; real Wi-Fi loses messages in bursts, which this sweep does not model.
 
+## Bursty message loss (fixed 2026-12-24, before running; issue #98)
+
+The sweep above loses each message independently; real Wi-Fi loses them in bursts. This sweep keeps the average loss
+and changes only how the losses are grouped. Level-1 choices of the coordinator (2026-12-24), worked out here before
+running.
+
+- **Loss model.** Each link (S1b's uplink, and the downlink of every set-up that has one) is a two-state chain
+  (Gilbert–Elliott in its simplest form): in the good state every message arrives, in the bad state every message is
+  lost. From good to bad with probability q, from bad to good with probability r, once per step (1/15 s). The mean
+  burst length is 1/r and the average loss is p = q / (q + r). The first state is drawn from the chain's stationary
+  distribution.
+- **Grid.** p ∈ {0, 15, 30} % (the coordinator's set; the sweep above used 0/10/20/30, so 15 % is new). Three burst
+  settings: **independent** (each message lost with probability p, drawn exactly as in the sweep above; this is a
+  chain with r = 1 − p, mean burst 1.18 frames at 15 % and 1.43 at 30 %), and **mean bursts of 3 and of 10 frames**
+  (0.2 s and 0.67 s). r = 1/3 and 1/10; q = p·r / (1 − p), i.e. q = 0.0588 and 0.1429 for bursts of 3, 0.0176 and 0.0429
+  for bursts of 10.
+- **Why 3 and 10.** They bracket the two hold times of the set-ups, computed from the code and parameters before
+  running: (1) the cloud's tracker in S1b deletes a track after 4 steps without a detection and needs 2 hits to report
+  it again; (2) an estimate the robot keeps after a loss still counts as found until the disc has moved past the
+  0.5 m gate, about 12 steps at 0.6 m/s (4 cm per step), less the delay d. Bursts of 3 are shorter than both; bursts of
+  10 are close to the second and longer than the first, and since burst lengths are geometric, many exceed it. The values
+  are not taken from Wi-Fi measurements.
+- **Draws.** One chain per link per seed from a seeded generator (31 000 + seed for bursts of 3, 32 000 + seed for
+  bursts of 10; the independent setting uses the sweep above's 30 000 + seed), the same draws for every set-up. Unlike
+  the independent setting, losses are not nested across p. The achieved loss and mean burst length per seed are
+  reported beside the results, so the draws can be checked.
+- **Same as the sweep above.** Set-ups (S1a reference, S1b, S2, S3-i, S3-ii), discs scenario, paths P1–P3 pooled per
+  seed, seeds 0–9, d = 0 and 2, measures (missed share, 95th-percentile obstacle error, longest delay within 1 m of the
+  robot), "keep the last estimate received" on a loss, and gal's "differ" rule. Comparisons: each burst setting against
+  independent at equal p and d.
+- **Hypothesis B1 (missed share).** In S2, S3-ii and S1b, the missed share with bursts of 3 does not differ from
+  independent loss, and with bursts of 10 it is higher and differs, at p = 30 % and d = 0 and 2. Reason: bursts of 3
+  rarely outlast the 12-step gate hold, bursts of 10 often do. For S1b this replaces the coordinator's example ("S1b's
+  missed share grows with burst length"): S1b's cloud tracker reports only tracks updated in that step, so every lost
+  uplink frame is a missed step whatever the burst length, and only downlink bursts beyond the gate hold, or uplink
+  bursts long enough to delete tracks, add to it.
+- **Hypothesis B2 (accuracy).** In S2 and S3-ii, the 95th-percentile obstacle error is higher with bursts of 3 than
+  with independent loss and differs, at p = 30 %: a kept estimate goes stale by 4 cm per step before it is lost.
+- **Not a hypothesis.** S1a and S3-i have no estimate on the link during the run, so they do not change; they are shown
+  as the reference. At p = 15 % the results are reported without a pass or fail.
+- Each part of B1 and B2 is judged on its own, per set-up and d. A part that claims a difference holds if gal's rule
+  shows it in the stated direction, fails if the rule shows the opposite, and is "not shown" if the ranges overlap.
+  The part that claims no difference (bursts of 3, B1) holds if the ranges overlap and fails if the rule shows a
+  difference; gal's rule cannot show equality, so "holds" there means only that no difference was shown. Results
+  against them are recorded as they are.
+- **Limit.** The two-state chain has no memory beyond the current state, a burst loses every message, and the two
+  links' bursts are independent of each other; a shared outage (both directions at once) is not modelled.
+
 ## Estimation methods
 
 All set-ups use the **same estimators**, so that only where they run and which sensors feed them changes:
