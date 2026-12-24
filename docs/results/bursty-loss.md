@@ -115,7 +115,7 @@ B1: missed share with bursts of 3 does not differ from independent loss (holds i
 
 ## Reading (not a hypothesis)
 
-Under gal's rule no burst setting differs from independent loss, in any set-up or measure. The per-seed ranges overlap partly because the loss each seed actually draws varies much more with bursts: with bursts of 10 at 15 %, the share lost per seed ranges 0.052–0.318. The worst seed does move with burst length (at p = 30 %, largest missed share over seeds, independent → bursts of 3 → bursts of 10):
+Under gal's rule no burst setting differs from independent loss, in any set-up or measure. The per-seed ranges overlap partly because the loss each seed actually draws varies much more with bursts: with bursts of 10 at 15 %, the share lost per seed ranges 0.052–0.318. The worst seed does move with burst length (at p = 30 %, largest missed share over seeds, independent → bursts of 3 → bursts of 10). These shifts are descriptive only: they are not a difference under gal's rule.
 
 | Set-up | d | Largest missed share | Longest delay (steps) |
 |---|---|---|---|

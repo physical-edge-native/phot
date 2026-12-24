@@ -165,7 +165,8 @@ def main() -> int:
           "Under gal's rule no burst setting differs from independent loss, in any set-up or measure. The per-seed "
           "ranges overlap partly because the loss each seed actually draws varies much more with bursts: with bursts "
           f"of 10 at 15 %, the share lost per seed ranges {min(st10):.3f}–{max(st10):.3f}. The worst seed does move "
-          "with burst length (at p = 30 %, largest missed share over seeds, independent → bursts of 3 → bursts of 10):\n",
+          "with burst length (at p = 30 %, largest missed share over seeds, independent → bursts of 3 → bursts of 10). "
+          "These shifts are descriptive only: they are not a difference under gal's rule.\n",
           "| Set-up | d | Largest missed share | Longest delay (steps) |", "|---|---|---|---|"]
     for s in ("S1b", "S2", "S3-ii"):
         for d in DS:
