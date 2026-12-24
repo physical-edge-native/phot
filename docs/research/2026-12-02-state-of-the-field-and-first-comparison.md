@@ -1,8 +1,9 @@
 # State of the field, and the design of the first comparison
 
 Date: 2026-12-02. Issue: [#2](https://github.com/physical-edge-native/phot/issues/2). Written by an AI assistant
-(Claude Code). **Status: section 2 drafted from abstracts (full papers not yet read); section 3 drafted as a proposal for the first effect study, with open questions (3.9); sections 4 to 7 are an outline.** Scheduled runs fill in one section at a time, each as a pull request
-linked to issue #2. Sources are cited only as far as they were checked; anything taken from an abstract or a
+(Claude Code). **Status (2026-12-24): section 2 drafted from abstracts (full papers not yet read); section 3 was the proposal for
+the first effect study and is now superseded by the design record; sections 5 and 6 point to where the measures and
+pass conditions were fixed; section 4 stays an outline until after 2027-02-21; section 7 lists what is still open.** Sources are cited only as far as they were checked; anything taken from an abstract or a
 secondary source is marked *(not checked)*.
 
 ## 1. Purpose and scope
@@ -34,9 +35,8 @@ pena-meta#45.
 
 ## 2. State of the field
 
-To be written. For each topic: representative systems and papers, what is computed where, what is sent and how
-much, reported latency, what is reported about the cost on the receiving side, and what happens when a sensor or
-the link fails.
+For each topic: representative systems and papers, what is computed where, what is sent and how much, reported
+latency, what is reported about the cost on the receiving side, and what happens when a sensor or the link fails.
 
 - 2.1 Infrastructure-assisted perception: see 2.1 below.
 - 2.2 Cooperative perception for vehicles: see 2.2 below.
@@ -491,7 +491,7 @@ and a robot in one network (use e), which joins only after prediction, perceptio
 *Not part of the first comparison (maintainer's decision of 2026-12-11: one first comparison per model). Kept as an
 outline for later.*
 
-To be written. Proposal to work out:
+Kept as an outline on purpose: the second comparison is planned for after 2027-02-21. Points to work out then:
 
 - 4.1 Same task, rooms and obstacles as G1-S where possible, so that results can be read together.
 - 4.2 Arms: an all-learned perception model (sensor input to the state the planner or policy uses) versus a
@@ -503,17 +503,29 @@ To be written. Proposal to work out:
 
 ## 5. Metrics
 
-To be written: definition, unit and how other work reports each. 5.1 to 5.6 are for G1-S; 5.7 and 5.8 are
-added for G1-S's robot-side split and for G2-S.
+The measures of the first comparison were fixed, in gal's shared form, in the design record
+([`docs/design/2026-12-12-first-comparison-perception.md`](../design/2026-12-12-first-comparison-perception.md), section "Measures (in gal's form)", with the sections
+on map traffic, failure and message loss). That record is the source for definitions and units; the list below maps
+this note's outline to it. How other work reports each measure is given per topic in section 2, as far as the
+abstracts say; no further survey was made.
 
-- 5.1 Task success and collisions (with obstacles, walls, people).
+5.1 to 5.6 are for G1-S; 5.7 and 5.8 are added for G1-S's robot-side split and for G2-S.
+
+- 5.1 Task success and collisions (with obstacles, walls, people). Not measured in the first comparison: the robot
+  follows fixed paths cleared of the room and devices, and its control is not compared (gal's part).
 - 5.2 Robot-side compute: operations per second, memory, and a lower bound on GPU-side work (for example from a
-  roofline-style estimate), stating which numbers are measured and which are bounds.
-- 5.3 Latency from a change in the room to the robot's knowledge of it.
-- 5.4 Bytes sent to the robot (per second and per change).
-- 5.5 Number and cost of devices in the space (cost class, not prices of specific purchases).
+  roofline-style estimate), stating which numbers are measured and which are bounds. In the record: operations and
+  memory per step in three columns (total, central part, largest edge device); GPU work for S1a as counted
+  operations and a lower bound on time from a stated peak rate.
+- 5.3 Latency from a change in the room to the robot's knowledge of it. In the record: delay in simulation steps,
+  counted exactly, from a change to the estimate on the robot within the accuracy bound.
+- 5.4 Bytes sent to the robot (per second and per change). In the record: bytes per step, split by link, and map
+  traffic counted by one rule (every change, or changes above 5 mm).
+- 5.5 Number and cost of devices in the space (cost class, not prices of specific purchases). In the record:
+  number of devices and boards only; no cost in this comparison (the maintainer's M5).
 - 5.6 Behaviour when devices fail or the link to the robot is lost: success and collisions as devices are removed
-  or the link drops, and how the robot falls back.
+  or the link drops, and how the robot falls back. In the record: a region of Dyne's split failing, the link to the
+  robot lost, and message loss of 0–30 % (independent, and in bursts).
 - 5.7 For the robot-side split (3.8): number of boards, and latency and accuracy against the number of boards;
   whether the control period is kept when body boards take part.
 - 5.8 For G2-S: training data (samples or simulated hours), training compute, model size (parameters and memory),
@@ -521,12 +533,19 @@ added for G1-S's robot-side split and for G2-S.
 
 ## 6. Pass conditions (proposals for the maintainer)
 
-To be written. Proposals only; the maintainer fixes them before any experiment (a `needs-maintainer` question).
-Each condition states what is compared, the threshold, the number of seeds and how uncertainty is reported.
+Decided by the maintainer on 2026-12-13 and written in the design record
+([`docs/design/2026-12-12-first-comparison-perception.md`](../design/2026-12-12-first-comparison-perception.md), sections "Pass conditions" and "Hypotheses"), with
+gal's rule for "differ" (at least 5 seeds each and per-seed ranges that do not overlap). Later hypotheses (map
+traffic, failure, message loss, the raw-or-summary crossover) were each written in the record before running.
 
 ## 7. Open questions
 
-To be collected while writing sections 2 to 6.
+- Section 2 rests on abstracts; the full papers have not been read, so the reported numbers there are not checked.
+- G2-S (section 4): which learned model, what training data, and how its cost is read against G1-S's measures.
+- Prices of sensors and computers (3.9, Q5): not used in the first comparison; to be proposed with sources and agreed
+  by the maintainer before any cost column is added.
+- S1a's GPU time: needs the maintainer's figures for the robot's GPU; until then only operations are counted.
+- Devices coming back after a failure (rejoin) and a shared outage of both link directions are not yet measured.
 
 ## References
 
