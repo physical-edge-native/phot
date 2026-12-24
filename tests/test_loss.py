@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from phot.loss import burst_stats, two_state_lost
+from phot.loss import burst_stats, fixed_lost, two_state_lost
 
 
 class TwoStateLossTest(unittest.TestCase):
@@ -26,6 +26,25 @@ class TwoStateLossTest(unittest.TestCase):
         lost = np.array([1, 1, 0, 1, 0, 0, 1, 1, 1], dtype=bool)
         self.assertEqual(burst_stats(lost), (6 / 9, 2.0))
         self.assertEqual(burst_stats(np.zeros(4, dtype=bool)), (0.0, None))
+
+
+class FixedLossTest(unittest.TestCase):
+    def test_exact_share_and_separate_bursts(self):
+        for b in (1, 3, 10):
+            for n, k in ((375, 56), (375, 112), (380, 0)):
+                lost = fixed_lost(np.random.default_rng(b), n, k, b)
+                self.assertEqual(int(lost.sum()), k)
+        lost = fixed_lost(np.random.default_rng(0), 375, 112, 1)
+        self.assertEqual(burst_stats(lost)[1], 1.0)  # b = 1: every loss isolated
+
+    def test_long_run_burst(self):
+        share, mean = burst_stats(fixed_lost(np.random.default_rng(2), 200_000, 60_000, 10))
+        self.assertEqual(share, 0.3)
+        self.assertAlmostEqual(mean, 10, delta=0.5)
+
+    def test_deterministic(self):
+        a = fixed_lost(np.random.default_rng(5), 375, 112, 3)
+        self.assertTrue(np.array_equal(a, fixed_lost(np.random.default_rng(5), 375, 112, 3)))
 
 
 if __name__ == "__main__":

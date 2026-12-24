@@ -34,3 +34,26 @@ def burst_stats(lost: np.ndarray) -> tuple[float, float | None]:
         return 0.0, None
     starts = int(lost[0]) + int(np.count_nonzero(lost[1:] & ~lost[:-1]))
     return float(lost.mean()), float(np.count_nonzero(lost)) / starts
+
+
+def fixed_lost(rng: np.random.Generator, n: int, k: int, burst: float) -> np.ndarray:
+    """Boolean array of n steps with exactly k lost (True), in bursts of geometric length with mean `burst` (the last
+    cut so the total is k), placed at random distinct gaps among the n - k delivered steps so no two bursts touch
+    (issue #105)."""
+    if k <= 0:
+        return np.zeros(n, dtype=bool)
+    lengths = []
+    while sum(lengths) < k:
+        lengths.append(int(rng.geometric(1.0 / burst)))
+    lengths[-1] -= sum(lengths) - k
+    gaps = n - k + 1
+    if len(lengths) > gaps:
+        raise ValueError(f"{len(lengths)} bursts do not fit in {gaps} gaps")
+    slots = np.sort(rng.choice(gaps, size=len(lengths), replace=False))
+    lost = np.zeros(n, dtype=bool)
+    before = 0  # lost steps placed so far
+    for slot, ln in zip(slots, lengths):
+        start = int(slot) + before  # slot = number of delivered steps before this burst
+        lost[start:start + ln] = True
+        before += ln
+    return lost
