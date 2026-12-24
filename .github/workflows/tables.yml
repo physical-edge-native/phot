@@ -52,6 +52,8 @@ jobs:
           git diff --exit-code docs/results/s3-first-table.md
           python scripts/loss_sweep.py
           git diff --exit-code docs/results/loss-sweep.md
+          python scripts/bursty_loss.py
+          git diff --exit-code docs/results/bursty-loss.md
       - if: matrix.group == 'failure'
         run: |
           python scripts/run_s2_failure.py

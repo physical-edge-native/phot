@@ -160,6 +160,18 @@ def main() -> int:
         for d in DS:
             v = verdict(col(s, d, 0.3, 3, "p95"), col(s, d, 0.3, "independent", "p95"))
             L.append(f"| B2 | {s} | {d} | bursts of 3 | {v} | {claim(v, 'higher')} |")
+    st10 = [burst_stats(np.concatenate(draws[s][(10, 0.15)]))[0] for s in seeds]
+    L += ["", "## Reading (not a hypothesis)\n",
+          "Under gal's rule no burst setting differs from independent loss, in any set-up or measure. The per-seed "
+          "ranges overlap partly because the loss each seed actually draws varies much more with bursts: with bursts "
+          f"of 10 at 15 %, the share lost per seed ranges {min(st10):.3f}–{max(st10):.3f}. The worst seed does move "
+          "with burst length (at p = 30 %, largest missed share over seeds, independent → bursts of 3 → bursts of 10):\n",
+          "| Set-up | d | Largest missed share | Longest delay (steps) |", "|---|---|---|---|"]
+    for s in ("S1b", "S2", "S3-ii"):
+        for d in DS:
+            mx = [max(v for v in col(s, d, 0.3, b, "missed") if v is not None) for b in BURSTS]
+            dl = [max(v for v in col(s, d, 0.3, b, "delay") if v is not None) for b in BURSTS]
+            L.append(f"| {s} | {d} | {' → '.join(f'{v:.3f}' for v in mx)} | {' → '.join(str(v) for v in dl)} |")
     Path(a.out).write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
     return 0
