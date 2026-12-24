@@ -174,7 +174,8 @@ def main() -> int:
          "scenario; CI regenerates it and fails if it differs. Written by an AI assistant (Claude Code). Definition and "
          "hypotheses fixed before running: design record, section \"Devices coming back in S2\" (issue #101).\n",
          "**Not covered: the shape map's rejoin.** At the dyne pin, `dyne-sim2d` refuses `--rejoin`/`--return` for the "
-         "shape solver, so only phot's own obstacle estimator and blind share are measured. A region with its sensors "
+         "shape solver (the work is requested in biot, where the shape solver now lives, as biot#4), so only phot's own "
+         "obstacle estimator and blind share are measured. A region with its sensors "
          f"fails at robot step {FAIL_STEP} (as in `s2-failure.md`) and its sensors come back at step {REJOIN_STEP}. "
          "Case (i): the estimator reads the map as Dyne leaves it (the failed region stays empty, read as solid). "
          "Case (ii), a bound: from the rejoin step the map of the run with no failure, as if the shape map came back "
