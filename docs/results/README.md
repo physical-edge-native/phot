@@ -15,6 +15,7 @@ pass conditions.
 | [s3-first-table.md](s3-first-table.md) | Set-up S3 (robot and devices together): S3-i and S3-ii at d = 0 (ideal) and S1b's link delays, the same scenarios, paths and seeds as S1 and S2, paired noise draws |
 | [map-traffic.md](map-traffic.md) | Map traffic to the robot in S1b and S2 by one rule: every change, and changes above a 5 mm tolerance |
 | [s2-failure.md](s2-failure.md) | Set-up S2: behaviour when a region of the split fails with its sensors, each of the nine in turn, and the lost link by construction |
+| [loss-sweep.md](loss-sweep.md) | First comparison: message loss (0–30 %) on the links to the robot, gal's robustness measure, with hypothesis L1 |
 | [crossover-summary.md](crossover-summary.md) and [crossover.svg](crossover.svg) | Raw-or-summary study (issue #85): the verdicts for R1, R1′, R2, R3 and the crossover figure |
 | [crossover.md](crossover.md) and [crossover.csv](crossover.csv) | Raw data to a central machine or summaries from the devices (issue #85): bytes, computation and map accuracy along the zones axis (first slice) |
 | [crossover-tracks.md](crossover-tracks.md) | Raw-or-summary study (issue #85): obstacle tracks in the discs scenario for (a), (b) and (b′), with gal's verdicts |
