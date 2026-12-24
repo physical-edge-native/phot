@@ -62,8 +62,11 @@ def held(outputs, delivered, d):
     return have
 
 
-def run_seed(name, rpos, rhd, rmaps, dmap, sc, model, seed, cfgp, cfgo, params):
-    """Per set-up, d and p: the tracks the robot has at every step, and the discs."""
+def run_seed(name, rpos, rhd, rmaps, dmap, sc, model, seed, cfgp, cfgo, params, links=None):
+    """Per set-up, d and p: the tracks the robot has at every step, and the discs.
+
+    links: None for independent loss at PS (keys (set-up, d, p)); or a function of n giving a list of
+    (tag, p, up delivered, down delivered), keys (set-up, d, p, tag) (the bursty sweep, issue #98)."""
     n = len(rpos)
     discs = disc_trajectories(sc, cfgp["devices"], cfgo, seed)
     discs = [np.vstack([t, np.repeat(t[-1:], max(0, n - len(t)), axis=0)]) for t in discs]
@@ -89,8 +92,10 @@ def run_seed(name, rpos, rhd, rmaps, dmap, sc, model, seed, cfgp, cfgo, params):
         dev_tracks.append(tr["dev"].step(detect(dp, ds, dmap.free_distance, params), STEP_S))
 
     out = {}
-    for p in PS:
-        up, down = u_up >= p, u_down >= p  # True = delivered
+    cases = ([(None, p, u_up >= p, u_down >= p) for p in PS] if links is None  # True = delivered
+             else links(n))
+    for tag, p, up, down in cases:
+        key = (lambda s, d: (s, d, p)) if tag is None else (lambda s, d: (s, d, p, tag))
         # S1b: the cloud's estimator sees only the frames that arrived, with its map of the last arrived step
         cloud, trc, last_map = [], Tracker(params), rmaps[0]
         for k in range(n):
@@ -101,12 +106,12 @@ def run_seed(name, rpos, rhd, rmaps, dmap, sc, model, seed, cfgp, cfgo, params):
             else:
                 cloud.append(trc.step(np.zeros((0, 2)), STEP_S))
         for d in DS:
-            out[("S1a", d, p)] = s1a
-            out[("S1b", d, p)] = held(cloud, down, d)
-            out[("S2", d, p)] = held(dev_tracks, down, d)
-            out[("S3-i", d, p)] = s3i
+            out[key("S1a", d)] = s1a
+            out[key("S1b", d)] = held(cloud, down, d)
+            out[key("S2", d)] = held(dev_tracks, down, d)
+            out[key("S3-i", d)] = s3i
             got = held(dev_tracks, down, d)
-            out[("S3-ii", d, p)] = [own + [t for t in g if all(np.linalg.norm(t - o) > KEEP_FROM_ROBOT_M for o in own)]
+            out[key("S3-ii", d)] = [own + [t for t in g if all(np.linalg.norm(t - o) > KEEP_FROM_ROBOT_M for o in own)]
                                     for own, g in zip(s3ii_own, got)]
     return out, discs
 

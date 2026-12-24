@@ -17,6 +17,7 @@ pass conditions.
 | [s2-failure.md](s2-failure.md) | Set-up S2: behaviour when a region of the split fails with its sensors, each of the nine in turn, and the lost link by construction |
 | [s2-rejoin.md](s2-rejoin.md) | Set-up S2: the failed region's sensors coming back, for phot's obstacle estimator and blind share (the shape map's rejoin is not covered), with hypotheses J1 and J2 |
 | [loss-sweep.md](loss-sweep.md) | First comparison: message loss (0–30 %) on the links to the robot, gal's robustness measure, with hypothesis L1 |
+| [bursty-loss.md](bursty-loss.md) | First comparison: message loss in bursts (mean 3 and 10 frames) against independent loss at the same average, with hypotheses B1 and B2 |
 | [crossover-summary.md](crossover-summary.md) and [crossover.svg](crossover.svg) | Raw-or-summary study (issue #85): the verdicts for R1, R1′, R2, R3 and the crossover figure |
 | [crossover.md](crossover.md) and [crossover.csv](crossover.csv) | Raw data to a central machine or summaries from the devices (issue #85): bytes, computation and map accuracy along the zones axis (first slice) |
 | [crossover-tracks.md](crossover-tracks.md) | Raw-or-summary study (issue #85): obstacle tracks in the discs scenario for (a), (b) and (b′), with gal's verdicts |
