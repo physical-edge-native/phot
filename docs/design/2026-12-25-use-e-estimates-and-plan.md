@@ -2,7 +2,7 @@
 
 Date: 2026-12-25. Issue: [#112](https://github.com/physical-edge-native/phot/issues/112). Written by an AI assistant
 (Claude Code). Status: **proposal**. Nothing here has been run for e. The hypotheses and pass conditions are
-proposals, to be fixed before anything is measured.
+proposals, to be fixed in a design record before any run for e, which comes after 2027-02-21 (section 6).
 
 ## 1. What e is, and what is due when
 
@@ -66,22 +66,37 @@ What these allow, and what they do not:
 - **GPU use cannot be estimated** yet. phot counts CPU instructions; a lower bound on GPU time needs the GPU's peak
   rate (M4), which has not been supplied.
 
+### Where e costs more (with the same weight as the savings)
+
+- **More devices.** Every device in the space has its own cost, power and installation; current practice has none.
+  The first comparison uses nine (S2), against none in S1. Their price is a blank (section 4).
+- **More links.** Each device-to-device and device-to-robot link sends bytes and spends radio energy. Measured: Dyne's
+  shape solver hands over 177,525 bytes per step between the nine devices (3 × 3, `s2-costs.md`), and every map change
+  to the robot is about 94 kB per step. Only a tolerance or summaries bring this down.
+- **More points of failure.** A failed region with sensors left up to 0.355 of the disc-steps near the robot missed,
+  and a lost link to the robot left every one missed (`s2-failure.md`). The robot alone has no such devices to lose.
+- **Memory that does not fit.** As above, the shape solver's 8,704 KiB does not fit the ESP32's 4,096 KiB.
+
 ## 4. What is missing, and where it comes from
 
 | Missing | Needed for | Where it comes from | State on 2026-12-25 |
 |---|---|---|---|
 | Assumed prices of sensors and computers, with sources | total cost | dyne#314 (proposal; used only after the maintainer agrees) | open |
 | Energy of one radio transmission against one computation step on an ESP32-S3 | radio energy | dyne#247 (needs the boards on hand) | open |
-| The GPU's peak rate | GPU use (a lower bound) | the maintainer (M4) | not supplied |
+| The GPU's peak rate | GPU use (a lower bound) | the maintainer (M4; no issue yet) | not supplied |
 | Sensors that move, run with a split | the robot's sensors as nodes | dyne#373, phot#36 | waiting on dyne |
 | The robot's parts as nodes, with their compute, memory and links | placing work on the robot and the space together | dyne's general splitting (decision 2 of the 2026-12-11 record) | not started for robots |
 | Control in the loop | "observing and controlling separately" | gal (its measures and the control results) | gal defines the measures first |
 | Bit-exact split results and runs on the boards | trusting e's numbers | dyne#340 | open |
 
-phot does not choose prices or energy values itself. Until dyne#314 and dyne#247 have results, e's cost and energy
-can be given only as **formulas in those unknowns**, with phot's measured counts filled in.
+phot does not choose prices, energy values or the GPU's peak rate itself, and this record states no price. Until
+they are agreed or measured, they stay **named blanks**: *price per device* and *price of the robot's computers*
+(dyne#314), *energy per bit sent* and *energy per computation step* (dyne#247), *GPU peak rate* (M4, the
+maintainer). e's cost and energy can be given only as formulas in those blanks, with phot's measured counts filled in.
 
 ## 5. Proposed hypotheses and pass conditions (for the coordinator and the maintainer)
+
+Proposals only. They are fixed in a design record before any run for e, after 2027-02-21.
 
 All are judged with gal's rule where a measure depends on the seed (at least 5 seeds each, ranges that do not
 overlap). Where a measure does not depend on the seed, they are judged by a strict inequality. Each states in advance
