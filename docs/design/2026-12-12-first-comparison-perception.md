@@ -248,11 +248,13 @@ coordinator's three additions there (2026-12-24), all fixed before running.
   sensors and only the map comes over the link), under "differ" at p = 30 %. "Least in S3-i" holds only if S3-i's
   missed share at p = 30 % is lower than each other set-up's and differs from each under gal's rule; if it is lower but
   the ranges overlap, it is "not shown". A result against it is recorded as it is.
-- **Limit.** Each message is lost independently; real Wi-Fi loses messages in bursts, which this sweep does not model.
+- **Limit.** Each message is lost independently; real links are assumed to lose messages in bursts (an assumption with no checked source yet; see `docs/research/2026-12-25-bursty-loss-models.md`), which this sweep does not model.
 
 ## Bursty message loss (fixed 2026-12-24, before running; issue #98)
 
-The sweep above loses each message independently; real Wi-Fi loses them in bursts. This sweep keeps the average loss
+The sweep above loses each message independently. Real wireless links are assumed to lose them in bursts; this is an
+assumption with no checked source yet (`docs/research/2026-12-25-bursty-loss-models.md`), and it is why this sweep
+exists. This sweep keeps the average loss
 and changes only how the losses are grouped. Level-1 choices of the coordinator (2026-12-24), worked out here before
 running.
 
