@@ -37,7 +37,7 @@ their own probabilities. Neither attribution was checked against the papers (sec
 These points follow from phot's own records and results, not from the sources below.
 
 - **What the result is.** Under gal's rule, no burst setting differed from independent loss, in either sweep. This says the model, at these parameters, with 10 seeds and the discs scenario, does not separate the burst settings. It does not say that real bursty links behave like independent ones.
-- **An unsourced sentence.** The design record's sentence "real Wi-Fi loses them in bursts" has no checked source. It should be read as the reason for running the sweep, not as a finding.
+- **An unsourced sentence.** The design record said "real Wi-Fi loses them in bursts" with no checked source. It is now worded as an assumption with no checked source yet, the reason the bursty-loss study was run, not a finding.
 - **What fitting would need.** It would need, for the link phot cares about (Wi-Fi or a low-power radio, 15 messages per second, indoors, one room):
   - a measured distribution of loss-run lengths;
   - the average loss.
