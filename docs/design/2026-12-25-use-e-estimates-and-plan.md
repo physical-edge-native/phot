@@ -103,7 +103,9 @@ overlap). Where a measure does not depend on the seed, they are judged by a stri
 where PENA might be worse.
 
 - **E1 (the robot's computation).** In PENA, the robot's own computation per step is lower than in current practice
-  and differs. Pass: lower under the rule, with the robot's parts counted as part of the robot.
+  and differs. Pass: lower under the rule, with the robot's parts counted as part of the robot. Only the robot's
+  share is judged. Beside it, the computation summed over the robot and all devices is reported for both set-ups, so
+  that E1 says whether PENA moves the work off the robot or reduces it.
 - **E2 (total cost).** At the agreed prices (dyne#314), PENA's total cost of sensors and computers for one room and
   one robot is compared with current practice's. This states which is lower. It does not presume either; PENA adds
   devices, so it may cost more.
@@ -111,7 +113,8 @@ where PENA might be worse.
   with sending raw data to a central machine. The raw-or-summary study suggests the result depends on how much
   each device sends (`crossover-summary.md`: Dyne's ray hand-over sends more than raw data at 8 × 8 zones).
 - **E4 (accuracy and delay).** PENA's obstacle accuracy and delay of one step do not differ from current practice's
-  (the same weak "no difference shown" form as H6 and J1).
+  (the same weak "no difference shown" form as H6 and J1). "No difference shown" is not evidence that the two are
+  the same, and E4 must not be summarised as "as accurate".
 - **E5 (failures).** PENA's behaviour when a device fails, or a link is lost, is reported beside current practice's,
   as in `s2-failure.md`. Failure can only cost PENA, since current practice has no devices to lose. It is recorded,
   not passed or failed.
@@ -120,9 +123,12 @@ where PENA might be worse.
 
 1. **Now (this record):** the estimates of section 3 and the plan.
 2. **When dyne#314 is agreed:** E2 as a formula in phot's counts and the agreed prices. A results table with no
-   simulation.
+   simulation. dyne#314 waits on the maintainer's agreement to the prices.
 3. **When dyne#247 has results:** E3 as arithmetic on the measured bytes (`map-traffic.md`, `crossover.md`) and the
-   energy per bit and per computation.
+   energy per bit and per computation. dyne#247 is measured by hand on the hardware day.
+
+   If either input arrives after about 2027-02-07, E2 and E3 are recorded at 2027-02-21 as formulas with the blanks
+   of section 4 left open.
 4. **When dyne#373 / phot#36 allow sensors that move with a split:** a simulated PENA set-up where the robot's sensors are
    nodes. Its own design record comes first, then E1 and E4.
 5. **When gal's control results exist:** control joins the loop, after 2027-02-21 (decision 4).
