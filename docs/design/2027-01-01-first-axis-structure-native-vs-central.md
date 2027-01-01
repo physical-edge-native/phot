@@ -3,13 +3,21 @@
 Date: 2027-01-01. Issue: [#119](https://github.com/physical-edge-native/phot/issues/119). Written by an AI assistant
 (Claude Code).
 
-**Status: draft.** No experiment starts until pena-meta pull request 84 is on pena-meta's main, or until the maintainer
+**Status: fixed by the coordinator on 2027-01-01, waiting for the maintainer's merge.** No experiment starts until pena-meta pull request 84 is on pena-meta's main, or until the maintainer
 says "start" in phot's session. Pull request 84 holds `decisions/2027-01-01-structure-native-model.md` and
 `decisions/2027-01-01-work-until-2027-01-04.md`. Everything below is a proposal until this record is merged. The
 level-1 choices in it are marked **(L1)**; the coordinator accepted them on 2027-01-01, with the six changes made in
 this version (the same map for all three, an equal-operations pair, the same failure rule, traffic in bytes, delay for a
-stated link model, neighbours recomputed in the run). Preparing the data generator and the counters is implementation
+stated link model, neighbours recomputed in the run), and two more: link models for the boards this project uses
+(ESP32 with Wi-Fi or ESP-NOW), and a sweep, fixed now, in which both SNM and CEN send less. Preparing the data generator and the counters is implementation
 too, and waits with the experiment.
+
+**In short.** On the task of finding moving obstacles near the robot from nine devices' range sensors, three
+architectures are compared: a Structure-Native Model (SNM), a central transformer (CEN) and a classical method (CLS). The
+counts made before training predict that **SNM sends more bytes per step than CEN** at its main message size (N4), and
+that its network delay per step is longer; a sweep of smaller messages, and two ways for CEN to send less, show the
+trade-off. SNM is predicted to be less accurate (N1), to need less on its largest device (N3), and to keep working
+when the device that gathers fails (N5).
 
 ## 1. What is compared
 
@@ -145,31 +153,46 @@ For CEN and CLS, the two amounts are the same by construction. For SNM, they dif
 - Raw readings go in the sensor's own format: one 16-bit distance per zone. One device's six sensors give
   6 × 64 × 2 = 768 bytes per step. Only the current step is sent; the receiver keeps the K − 1 previous steps.
 - SNM's messages, summaries and corrections go in the format SNM runs with: 32-bit floats.
-- Every message carries the same header, H = 8 bytes (**L1**, an assumption, not Dyne's measured wire format).
+- Every message carries the same header: Dyne's wire format v2 header of 24 bytes (as documented in dyne's
+  `docs/research/2026-12-07-direct-radio-links.md` at the pin `3e4dfb0`).
 - The output to the robot is the same obstacle list for all three, and is counted the same way.
 
 **What the counts predict, before training.** Let E be the number of neighbour pairs among the nine devices.
 
-- CEN and CLS, divided: 9 × (8 + 768) = 6,984 bytes per step, plus the output.
-- SNM, divided: 2 × R × E messages of 8 + 32 × 4 = 136 bytes, plus 9 summaries and 9 corrections of 8 + 16 × 4 = 72
-  bytes. That is 544 E + 1,296 bytes per step, plus the output.
-- So SNM sends less than CEN only when E ≤ 10. For nine points in general position, neighbouring Voronoi cells are the
-  edges of the Delaunay triangulation, 3 × 9 − 3 − h of them, where h is the number of devices on the convex hull (3 to 9).
-  So E is at most 15 to 21. Clipping the cells to the room can remove some of these pairs, so E may be lower; unless it
-  falls to 10 or less, SNM's divided traffic is predicted to be **higher than CEN's** (9,456–12,720 bytes per step at
-  E = 15–21). E is counted from the devices' positions when the split is built, before training.
-- With 16-bit messages, SNM would fall to 288 E + 720 bytes (5,040 bytes at E = 15). That is not the format it runs with,
-  so it is reported only as a sensitivity.
+- CEN and CLS, divided: 9 × (24 + 768) = 7,128 bytes per step, plus the output.
+- SNM, divided: 2 × R × E messages of 24 + 4m bytes, plus 9 summaries and 9 corrections of 24 + 16 × 4 = 88 bytes.
+  At m = 32 that is 608 E + 1,584 bytes per step, plus the output.
+- So at m = 32, SNM sends less than CEN only when E ≤ 9. For nine points in general position, neighbouring Voronoi
+  cells are the edges of the Delaunay triangulation, 3 × 9 − 3 − h of them, where h is the number of devices on the
+  convex hull (3 to 9). So E is at most 15 to 21. Clipping the cells to the room can remove some of these pairs, so E
+  may be lower; unless it falls to 9 or less, SNM's divided traffic at m = 32 is predicted to be **higher than CEN's**
+  (10,704–14,352 bytes per step at E = 15–21). E is counted from the devices' positions when the split is built, before
+  training.
 
-**Link model for the delay of one step (stated, not measured).** One shared radio channel at 250 kbit/s (the nominal rate
-of IEEE 802.15.4 at 2.4 GHz) with 1 ms of overhead per message (**L1**). The messages of a round are sent one after
-another. A message of b bytes takes 1 ms + 8b / 250,000 s.
+**Sending less, on both sides (a sweep fixed now).** So that the result is a trade-off between accuracy and bytes, not
+one point, each architecture gets its own way to send less, at settings fixed before any result is seen. Each setting is
+trained and judged under the same rules (section 3.4); accuracy is plotted against divided bytes.
 
-- CEN's gather: 9 messages, about 232 ms.
-- SNM at E = 15: R = 2 exchange rounds plus the summary and correction, about 381 ms (509 ms at E = 21).
+| Architecture | Settings | Divided bytes per step, predicted (E = 15–21) |
+|---|---|---|
+| SNM | m = 32 (the main setting), 16, 8; everything else unchanged | 10,704–14,352; 6,864–8,976; 4,944–6,288 |
+| CEN | all 64 zones sent (the main setting) | 7,128 |
+| CEN | a zone is sent only when it changed by more than 5 mm since it was last sent (the first comparison's rule (b)), as a 1-byte zone index and a 16-bit value, in one message per device | counted in the run |
+| CEN | 16 zones per sensor instead of 64 (each 2 × 2 block of zones reduced to its minimum distance) | 9 × (24 + 6 × 16 × 2) = 1,944 |
 
-Both exceed one step (67 ms) under this model, so neither would keep up with 15 Hz on such a channel. This is reported as a
-result of the link model, not hidden by choosing a faster one.
+No setting is picked after seeing results; all are reported.
+
+**Link models for the delay of one step (stated, not measured for this model).** The boards are ESP32 with Wi-Fi or
+ESP-NOW. The messages of a round are sent one after another.
+
+| Link | Per round or per message | Source | CEN's gather | SNM at m = 32, E = 15–21 |
+|---|---|---|---|---|
+| Wi-Fi through an access point | one exchange round costs 17.5–19.7 ms, the measured mean exchange wait per step of a 2 × 2 run, taken as independent of payload at these sizes (an assumption; single steps: median 20.9–27.5 ms, p95 26–35 ms, max 126–155 ms) | measured by dyne on 4 × ESP32-DevKitC-VE (dyne issue #42), as given in dyne's `docs/research/2026-12-07-direct-radio-links.md` | one round: 17.5–19.7 ms (assuming a gather to one device costs one round, which is not the pattern dyne measured) | R + 2 = 4 rounds: 70–79 ms |
+| ESP-NOW at its default 1 Mbit/s | 1 ms + 8 µs per byte per message; payloads up to 1,470 bytes (v2.0) | the same dyne note, from forum estimates it marks as anecdotal; not measured by the project | 9 messages: 66 ms | 164–217 ms |
+
+Under both models SNM's network delay per step is longer than CEN's. At Wi-Fi's measured figures, SNM exceeds one step
+(67 ms) and CEN does not. These are reported as results of the link models, not hidden by choosing a faster one. Device
+defaults from dyne's spec of 2026-12-27 are not used: they are in a private repository that this session cannot read.
 
 ## 6. Seeds and the "differ" rule
 
@@ -190,8 +213,8 @@ Each can fail. A failed hypothesis is a result.
   gathering device (strict inequality), at both CEN sizes. Beside it: total operations per step for every architecture,
   and N1 and N2 are also judged against CEN-eq.
 - **N4 (traffic, where SNM is predicted to be worse).** SNM's divided traffic is higher than CEN's divided traffic
-  (strict inequality), as the counts of section 5 predict for E ≥ 11. SNM's gathered amount is reported beside it. If E
-  turns out to be 10 or less, the prediction reverses; E is fixed before training, so this is settled before any
+  at m = 32 (strict inequality), as the counts of section 5 predict for E ≥ 10. SNM's gathered amount is reported beside
+  it, and the sweep of section 5 shows both sides sending less. If E turns out to be 9 or less, the prediction reverses; E is fixed before training, so this is settled before any
   learning result is seen.
 - **N5 (failure).** Under the same rule for all (no take-over, section 3.1): with the gathering device failed, SNM's
   missed share is lower than CEN's and CLS's, and differs. This is a measurement, not a definition: it would be different
@@ -211,7 +234,8 @@ Pass: a directional hypothesis holds when its direction holds under "differ", an
   (`docs/research/2026-12-25-local-message-passing-vs-global-attention.md`).
 - **More devices compute.** All nine run a model, so the total computation may exceed CEN's.
 - **More rounds per step.** SNM needs R + 2 rounds on the network, where CEN needs one gather. Under the stated link
-  model, SNM's network delay per step is predicted at 381–509 ms against CEN's 232 ms.
+  models, SNM's network delay per step is predicted at 70–79 ms against CEN's 17.5–19.7 ms (Wi-Fi, measured round),
+  and 164–217 ms against 66 ms (ESP-NOW, estimated).
 - **More bytes.** At 32-bit messages, SNM is predicted to send more than CEN (N4).
 - **Training.** It is more complex, with more hyperparameters (R, m, s, c).
 
