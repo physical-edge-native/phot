@@ -48,3 +48,20 @@
 2027-01-01T13:00:26Z snm seed 0 epoch 17/30: loss 0.0670, 240.9 s, 449514 steps seen
 2027-01-01T13:00:39Z snm seed 0 epoch 18/30: loss 0.0667, 254.6 s, 475956 steps seen
 2027-01-01T13:00:54Z snm seed 0 epoch 19/30: loss 0.0656, 268.9 s, 502398 steps seen
+2027-01-01T13:01:09Z snm seed 0 epoch 20/30: loss 0.0658, 284.8 s, 528840 steps seen
+2027-01-01T13:01:24Z snm seed 0 epoch 21/30: loss 0.0650, 299.0 s, 555282 steps seen
+2027-01-01T13:01:37Z snm seed 0 epoch 22/30: loss 0.0646, 312.8 s, 581724 steps seen
+2027-01-01T13:01:52Z snm seed 0 epoch 23/30: loss 0.0638, 326.9 s, 608166 steps seen
+2027-01-01T13:02:06Z snm seed 0 epoch 24/30: loss 0.0633, 341.2 s, 634608 steps seen
+2027-01-01T13:02:20Z snm seed 0 epoch 25/30: loss 0.0628, 355.3 s, 661050 steps seen
+2027-01-01T13:02:34Z snm seed 0 epoch 26/30: loss 0.0625, 369.2 s, 687492 steps seen
+2027-01-01T13:02:47Z snm seed 0 epoch 27/30: loss 0.0619, 382.4 s, 713934 steps seen
+2027-01-01T13:03:01Z snm seed 0 epoch 28/30: loss 0.0621, 396.1 s, 740376 steps seen
+2027-01-01T13:03:14Z snm seed 0 epoch 29/30: loss 0.0616, 409.4 s, 766818 steps seen
+2027-01-01T13:03:27Z snm seed 0 epoch 30/30: loss 0.0614, 422.8 s, 793260 steps seen
+2027-01-01T13:03:29Z done snm32-n200-s0-t1: val {'missed_share': 0.004812951214176329, 'p95_m': 0.24013591849845284, 'max_delay': 11, 'never': 1, 'near_steps': 4571, 'cells_wrong_share': 0.008606189137258599}, 423 s
+2027-01-01T13:03:44Z snm seed 0 epoch 1/30: loss 0.2506, 13.8 s, 26442 steps seen
+2027-01-01T13:03:58Z snm seed 0 epoch 2/30: loss 0.2155, 27.8 s, 52884 steps seen
+2027-01-01T13:04:12Z snm seed 0 epoch 3/30: loss 0.1868, 41.0 s, 79326 steps seen
+2027-01-01T14:00:46Z snm seed 0 epoch 1/30: loss 0.2506, 14.6 s, 26442 steps seen
+2027-01-01T14:01:00Z snm seed 0 epoch 2/30: loss 0.2155, 28.6 s, 52884 steps seen
