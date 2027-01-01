@@ -41,3 +41,13 @@ def to_gatherer(draws: np.ndarray, gatherer: int) -> np.ndarray:
     d = draws[:, :, gatherer].copy()
     d[:, gatherer] = True
     return d
+
+
+def message_draws(seed: int, path: str, steps: int, slots: int, p: float = LOSS_P, devices: int = DEVICES) -> np.ndarray:
+    """(steps, slots, devices, devices) bool, True = delivered: one independent draw per message. Slot 0 is exactly
+    `link_draws` (so CLS's and CEN's messages to the gathering device, and SNM's summaries to it, use the same draws);
+    SNM uses slots 1..R for its exchange rounds and slot R + 1 for the corrections from the gathering device."""
+    rng = np.random.default_rng(50_000 + 1000 * PATH_INDEX[path] + seed)
+    first = rng.random((steps, devices, devices)) >= p
+    rest = rng.random((steps, slots - 1, devices, devices)) >= p
+    return np.concatenate([first[:, None], rest], axis=1)
