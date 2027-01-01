@@ -23,6 +23,7 @@ THREADS = 4
 
 
 def set_deterministic(seed: int) -> None:
+    torch.set_flush_denormal(True)  # denormal floats (weights driven towards zero by weight decay) are very slow on CPUs
     torch.manual_seed(seed)
     torch.use_deterministic_algorithms(True)
     torch.set_num_threads(THREADS)
