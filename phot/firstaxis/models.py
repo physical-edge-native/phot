@@ -31,6 +31,10 @@ GRID_HALF = 12
 GRID_STEP = 0.1
 DISC_R = 0.2
 FEAT = (K + 3) * ZONES + 4  # readings x K, expected, difference, valid; pose
+
+
+def feat_size(zones: int) -> int:
+    return (K + 3) * zones + 4
 OFFSETS = GRID_STEP * np.arange(-GRID_HALF, GRID_HALF + 1)
 CELLS = len(OFFSETS) ** 2
 
@@ -76,10 +80,11 @@ def mlp(a: int, b: int, c: int) -> nn.Sequential:
 
 
 class SNM(nn.Module):
-    def __init__(self, h: int = 64, m: int = 32, s: int = 16, c: int = 16, rounds: int = 2, devices: int = 9):
+    def __init__(self, h: int = 64, m: int = 32, s: int = 16, c: int = 16, rounds: int = 2, devices: int = 9,
+                 feat: int = FEAT):
         super().__init__()
         self.h, self.m, self.s, self.c, self.rounds, self.devices = h, m, s, c, rounds, devices
-        self.sensor = mlp(FEAT, h, h)
+        self.sensor = mlp(feat, h, h)
         self.device = nn.Linear(6 * h + 2, h)
         self.message = nn.Linear(h + 2, m)
         self.update = mlp(h + m, h, h)
@@ -144,10 +149,10 @@ def _keep_last(values, keys, delivered, last, axis_devices=False):
 
 
 class CEN(nn.Module):
-    def __init__(self, d: int = 64, layers: int = 4, heads: int = 4, ff: int = 128):
+    def __init__(self, d: int = 64, layers: int = 4, heads: int = 4, ff: int = 128, feat: int = FEAT):
         super().__init__()
         self.d, self.layers, self.heads, self.ff = d, layers, heads, ff
-        self.embed = nn.Linear(FEAT, d)
+        self.embed = nn.Linear(feat, d)
         layer = nn.TransformerEncoderLayer(d, heads, ff, dropout=0.0, batch_first=True, norm_first=True)
         self.encoder = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
         self.query = mlp(4, d, d)

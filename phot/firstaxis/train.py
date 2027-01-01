@@ -69,7 +69,7 @@ def batch_features(st: Steps, idx: np.ndarray, poses) -> np.ndarray:
     e = st.expected.astype(np.float32) / 1000.0
     e[st.expected == 0] = M.MAX_RANGE
     B = len(idx)
-    win = np.transpose(r, (0, 2, 1, 3)).reshape(B, r.shape[2], M.K * M.ZONES)
+    win = np.transpose(r, (0, 2, 1, 3)).reshape(B, r.shape[2], M.K * r.shape[3])
     pose = np.array([[x, y, np.cos(yaw), np.sin(yaw)] for (x, y, yaw) in poses], dtype=np.float32)
     return np.concatenate([win, np.broadcast_to(e, (B,) + e.shape), r[:, 0] - e[None], valid_now.astype(np.float32),
                            np.broadcast_to(pose, (B,) + pose.shape)], axis=2).astype(np.float32)

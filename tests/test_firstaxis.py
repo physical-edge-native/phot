@@ -149,5 +149,24 @@ class OpsTest(unittest.TestCase):
         self.assertEqual(c.columns(central=4), {"total": 45, "central": 30, "largest_edge": 10})
 
 
+class VariantsTest(unittest.TestCase):
+    def test_change_rule_by_hand(self):
+        from phot.firstaxis.variants import change_rule
+
+        a = np.array([[[100, 0, 200, 203]]], dtype=np.uint16).repeat(3, 0)
+        a[1, 0, 0] = 104  # 4 mm: not sent, held at 100
+        a[2, 0, 0] = 107  # 7 mm from the value held: sent
+        a[2, 0, 1] = 50  # gained a target: sent
+        held, counts = change_rule(a, devices=1, per_device=1)
+        self.assertEqual(held[1, 0].tolist(), [100, 0, 200, 203])
+        self.assertEqual(held[2, 0].tolist(), [107, 50, 200, 203])
+        self.assertEqual(counts[:, 0].tolist(), [4, 0, 2])
+
+    def test_min_valid_groups(self):
+        from phot.firstaxis.variants import min_valid_groups
+
+        self.assertEqual(min_valid_groups(np.array([[0, 0, 0, 0, 5, 0, 3, 9]], dtype=np.uint16)).tolist(), [[0, 3]])
+
+
 if __name__ == "__main__":
     unittest.main()
