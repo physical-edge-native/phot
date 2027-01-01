@@ -253,3 +253,15 @@ Pass: a directional hypothesis holds when its direction holds under "differ", an
 - One task: moving discs, plus free space near the robot. Room shape is not estimated by the learned models here; it stays with Dyne's solver.
 - One size per architecture, plus its hyperparameter trials. Results hold for these sizes only.
 - The SNM here is all neural networks. The compositions with physics solvers (part or all) are later work.
+
+## 11. Deviations found during implementation (2027-01-01, before any training)
+
+- **Seeds.** The disc generator of the first comparison gives up on some seeds (no valid waypoint after 10,000
+  tries). Training therefore takes the first 200 seeds of 1000–1999 that work, and validation the first 40 of
+  2000–2099, instead of the fixed ranges 1000–1199 and 1200–1239. The skipped seeds are listed in
+  `docs/results/firstaxis-data.md`. The test episodes are unchanged.
+- **The change rule's message.** Each device's message carries, per sensor, a 1-byte count of its changed zones,
+  then (1-byte zone index, 16-bit value) per changed zone: 24 + 6 + 3 × (changed zones) bytes.
+- **E is now counted:** the nine devices' split has E = 15 neighbour pairs (`docs/results/firstaxis-data.md`). At
+  m = 32, SNM's divided traffic is 10,704 bytes per step against CEN's 7,128, so N4's prediction is fixed before
+  training.
