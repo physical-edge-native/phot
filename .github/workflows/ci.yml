@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# One group per pull request, so a new push cancels that pull request's older run; every push to main gets its own
+# group (its commit), so runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     name: checks (${{ matrix.os }})
