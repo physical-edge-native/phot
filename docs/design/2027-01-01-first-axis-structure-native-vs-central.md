@@ -1,0 +1,174 @@
+# First axis: a Structure-Native Model against a central transformer and a classical method, for the room's state
+
+Date: 2027-01-01. Issue: [#119](https://github.com/physical-edge-native/phot/issues/119). Written by an AI assistant
+(Claude Code).
+
+**Status: draft.** No experiment starts until pena-meta pull request 84 is on pena-meta's main, or until the maintainer
+says "start" in phot's session. Pull request 84 holds `decisions/2027-01-01-structure-native-model.md` and
+`decisions/2027-01-01-work-until-2027-01-04.md`. Everything below is a proposal until this record is merged. The
+level-1 choices in it are marked **(L1)** for the coordinator.
+
+## 1. What is compared
+
+phot's purpose has two axes (pena-meta `decisions/2027-01-01-phot-purpose.md`): the architecture of the observation
+model, and where it computes. The first comparison (`2026-12-12-first-comparison-perception.md`) measured the second
+axis. This record is the first comparison on the **first axis**: it keeps where the computation can happen fixed (the
+nine devices in the room, as in S2), and changes how the model is built.
+
+Three architectures, on one task:
+
+| Name | What it is | `kind` |
+|---|---|---|
+| **SNM** | A Structure-Native Model: one small model on each device, exchanging only with neighbouring devices, and exactly one global model on one device | `structure_native` |
+| **CEN** | A central architecture: one transformer on one device that sees the readings of all sensors, every element attending to every other | central |
+| **CLS** | A classical method: phot's existing obstacle estimator (`phot/obstacles.py`) on all devices' readings, as in S2 | classical |
+
+No architecture is claimed to be better. Where SNM is worse is a result with the same weight as where it is better.
+
+## 2. The task, data and sensors (the same for all three)
+
+- **Room, sensors, robot:** the first comparison's set-up:
+  - Dyne's furnished tutorial room;
+  - nine devices with six planar range sensors each (54 sensors, 64 zones each, 15 Hz), in the tutorial's scene;
+  - the robot on paths P1–P3, with its position known.
+
+  The robot carries no sensors in this comparison (as in S2). Whether SNM or CEN could also run on the robot is the second axis, and is not mixed in here.
+- **Scenario:** the discs scenario (one or two moving discs of a person's size, 0.6 m/s).
+- **What is estimated:** at every step, the positions of the moving discs near the robot. Each architecture outputs an
+  obstacle list, and the same scoring is applied to all three. Free space near the robot is scored as a secondary measure: per-cell occupancy, on a 0.1 m grid within 1.0 m of the robot.
+- **Input:** each architecture receives exactly the same readings. For every sensor, that is the 64 zone distances of
+  the current step and of the previous K − 1 steps (K = 4, **L1**), plus each sensor's fixed pose. Nothing else: no map of the discs, and no
+  ground truth.
+- **Training data (SNM, CEN):** simulated episodes of the discs scenario, with the same generator as the first comparison.
+  - Training and validation seeds are disjoint from the test seeds: training uses episode seeds 1000–1199, validation 1200–1239 (**L1**).
+  - Labels are the simulator's ground-truth disc positions and occupancy.
+- **Test data (all three):** seeds 0–9 on paths P1–P3, the first comparison's 30 episodes, so that CLS's numbers can
+  be checked against `s2-first-table.md`.
+
+## 3. The three architectures
+
+### 3.1 SNM (all four conditions of the definition)
+
+1. **Mapping to devices.** Each of the nine devices runs one small model on its own six sensors. The global model runs
+   on one device: the gathering device of S2 (**L1**). Every value passed between models on different devices is
+   counted as traffic.
+2. **Division by structure.** A range sensor sees only what lies along its rays, so the room is divided by what each
+   device's sensors can see. Each small model is responsible for the grid cells nearest its device (a Voronoi split of the
+   floor by device position), and it reports obstacles in its cells. The split is derived from the devices' positions
+   and sensor poses, not chosen by hand.
+3. **Neighbours only.** Two devices are neighbours when their Voronoi cells share an edge. The graph is recomputed
+   whenever a device fails or returns, or a link is lost.
+   - Each step, the small models run R rounds of exchange (R = 2, **L1**): each sends an m-value message to each neighbour (m = 32, **L1**).
+   - Between a small model and the global model, only a summary goes up (s = 16 values, **L1**) and a correction comes down (c = 16 values, **L1**).
+4. **One global model.** Exactly one. It receives the nine summaries and sends each small model a correction.
+
+Weights are shared across the nine small models (optional in the definition; chosen so that a device can be replaced,
+and so that the parameter count is comparable). If the global model's device fails, the run reports degraded
+operation: the small models go on without corrections.
+
+### 3.2 CEN
+
+- **One transformer on one device:** the same gathering device. Each sensor gives one token: its K × 64 zone distances, embedded, plus an encoding of its pose. There are 54 tokens, with full self-attention in L layers (L = 4, d = 64, **L1**).
+- **Output:** a set of cell queries near the robot, attended to the tokens, gives occupancy. Obstacles are extracted from it by the same rule as for SNM.
+- **Traffic:** every device sends its raw readings to the gathering device each step.
+
+### 3.3 CLS
+
+- **Method:** phot's obstacle estimator as in S2 (candidate points from the range readings against the static map, then tracking), with its parameters fixed before the first comparison and unchanged.
+- **Placement:** it runs on the gathering device and receives all raw readings.
+- **Training:** none.
+
+### 3.4 Equal training budget (SNM and CEN), in gal's form
+
+- The same training episodes, and the same number of hyperparameter trials per architecture (4, **L1**). The choice among trials is made on the validation seeds.
+- **Learning curves:** against the number of training episodes (25, 50, 100, 200), and against the training operations counted.
+- **Reading points, fixed now:**
+  - the **equal-data point**: 200 episodes;
+  - the **equal-computation point**: the training operations at which the cheaper of the two reaches 200 episodes.
+- **Parameter counts:** reported for both. Neither is tuned to match the other.
+
+## 4. Measures (gal's shared definitions)
+
+| Measure | Definition |
+|---|---|
+| Accuracy of obstacle positions | As in the first comparison: the missed share of disc-steps within 1.0 m of the robot (no estimate within 0.5 m), and the 95th-percentile position error |
+| Delay | Simulation steps from a disc coming within 1.0 m to an estimate within 10 cm of it (the first comparison's definition) |
+| Free space (secondary) | Share of grid cells within 1.0 m of the robot whose occupancy is wrong |
+| Inference computation and memory per step | gal's three columns: total, central part (the gathering device), largest edge device. Operations are counted, and memory is parameters plus activations |
+| Traffic per step, two amounts | See section 5 |
+| Rounds per step | For SNM, R exchange rounds plus one summary and one correction. For CEN, one gather. For CLS, one gather. These set a lower bound on the delay of one step on a real network; no millisecond value is claimed |
+| Message loss | Each inter-device message is lost independently with p = 30 %; the receiver keeps the last value received (as in `loss-sweep.md`) |
+| Device failure | Each device in turn fails at robot step 60 with its sensors (S2's rule); separately, the gathering device fails |
+| Training | Learning curves, and the reading points of section 3.4 |
+
+Computation is counted on the CPU implementation. No GPU is used.
+
+## 5. Traffic as two amounts
+
+Both amounts are counted for every architecture, with the same processing on both sides, so that only the placement of
+the data differs:
+
+- **Divided:** what crosses between devices when the architecture runs as placed. It is the sum of four parts:
+  - raw_sensor: raw readings sent off their own device;
+  - interface: messages between neighbouring small models;
+  - summary: summaries and corrections to and from the global model;
+  - output: what goes to the robot.
+
+  For SNM, raw_sensor is 0. For CEN and CLS, it is every device's readings to the gathering device.
+- **Gathered:** the traffic if the same computation ran on one device. It is computed, never sent: all raw readings
+  to that device, plus the output to the robot.
+
+For CEN and CLS, the two amounts are the same by construction. For SNM, they differ. The table reports both.
+
+## 6. Seeds and the "differ" rule
+
+- **SNM and CEN:** 5 training seeds (initialisation and data order, **L1**). Each trained model is evaluated on the same 30 test episodes. The per-seed statistic is the measure over those 30 episodes.
+- **CLS:** deterministic, so its range is one value per measure.
+- **"Differ":** gal's rule, as in the first comparison. At least 5 seeds each, and per-seed ranges that do not overlap; otherwise "no difference shown". Measures that do not depend on the seed (operations, memory, bytes, rounds) are judged by a strict inequality.
+
+## 7. Hypotheses (proposals)
+
+Each can fail. A failed hypothesis is a result.
+
+- **N1 (accuracy, where SNM may be worse).** CEN's 95th-percentile error is lower than SNM's, at both reading points,
+  and differs. The reason for this prediction: CEN sees every sensor at once, while SNM sees the far side of the room only through R rounds and
+  the global summary.
+- **N2 (missed share).** SNM's missed share does not differ from CEN's. This is the weak form: "no difference shown" is
+  not evidence of sameness, and must not be summarised as "as accurate".
+- **N3 (largest device).** SNM's largest edge device computes less, and holds less memory, per step than CEN's
+  gathering device (strict inequality).
+- **N4 (traffic).** SNM's divided traffic is lower than CEN's divided traffic (strict inequality). SNM's gathered
+  amount is reported beside it.
+- **N5 (failure).** With the gathering device failed, CEN and CLS miss every disc-step (by construction), while SNM in
+  degraded operation has a missed share below 1.0. With one other device failed, the missed shares of all three are
+  reported. There is no prediction for these.
+- **N6 (loss).** At 30 % loss, the rise in missed share is reported for all three. There is no prediction. The first
+  comparison's loss results showed no difference for the set-ups with devices, so any effect may be small.
+- **Against CLS:** the learned models' missed share and error are reported against CLS under the same rule, with no
+  prediction.
+
+Pass: a directional hypothesis holds when its direction holds under "differ", and fails when the opposite direction does. Otherwise it is "not shown".
+
+## 8. Where SNM can cost more (the same weight as the savings)
+
+- **Accuracy at long range.** This is N1. Local exchange with few rounds may miss what only distant sensors see.
+  Published graph-learning results point this way, with the caveat that tuning can close the gap
+  (`docs/research/2026-12-25-local-message-passing-vs-global-attention.md`).
+- **More devices compute.** All nine run a model, so the total computation may exceed CEN's.
+- **More rounds per step.** SNM needs R + 2 rounds on the network, where CEN needs one gather.
+- **Training.** It is more complex, with more hyperparameters (R, m, s, c).
+
+## 9. Implementation, CPU only
+
+- A CPU library is chosen at implementation, under a separate level-0 decision recorded in its pull request. The sizes above are chosen so that training fits on a CPU.
+- Determinism is checked by a test: the same seed on the same machine gives the same weights and results.
+- CI runs a small version (fewer episodes). The full run is regenerated on demand and cached, like the failure runs.
+- If a size turns out to need a GPU, it is not run. Its conditions and a training estimate are written down, and it waits for the
+  maintainer (no spending).
+
+## 10. Limits
+
+- One room, 2D, simulation only, with the robot's position known.
+- One task: moving discs, plus free space near the robot. Room shape is not estimated by the learned models here; it stays with Dyne's solver.
+- One size per architecture, plus its hyperparameter trials. Results hold for these sizes only.
+- The SNM here is all neural networks. The compositions with physics solvers (part or all) are later work.
