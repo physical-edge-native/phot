@@ -65,3 +65,5 @@
 2027-01-01T13:04:12Z snm seed 0 epoch 3/30: loss 0.1868, 41.0 s, 79326 steps seen
 2027-01-01T14:00:46Z snm seed 0 epoch 1/30: loss 0.2506, 14.6 s, 26442 steps seen
 2027-01-01T14:01:00Z snm seed 0 epoch 2/30: loss 0.2155, 28.6 s, 52884 steps seen
+2027-01-01T14:01:14Z snm seed 0 epoch 3/30: loss 0.1868, 43.3 s, 79326 steps seen
+2027-01-01T14:01:30Z snm seed 0 epoch 4/30: loss 0.1613, 58.8 s, 105768 steps seen
