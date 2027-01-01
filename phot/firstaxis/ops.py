@@ -60,3 +60,42 @@ class Counter:
         edge = {k: v for k, v in self.ops.items() if k != central}
         return {"total": sum(self.ops.values()), "central": self.ops.get(central, 0),
                 "largest_edge": max(edge.values(), default=0)}
+
+
+def mlp_ops(rows: int, a: int, b: int, c: int) -> int:
+    return dense(rows, a, b) + relu(rows * b) + dense(rows, b, c)
+
+
+def snm_step(feat: int, h: int, m: int, s: int, c: int, rounds: int, devices: list[int], out_edges: dict,
+             in_edges: dict, cells: dict, gatherer: int) -> dict:
+    """Operations per device for one SNM step. out_edges / in_edges: directed neighbours per device; cells: grid cells
+    each device decodes. The global model runs on the gatherer (if alive)."""
+    ops = {}
+    D = len(devices)
+    for i in devices:
+        o = mlp_ops(6, feat, h, h) + dense(1, 6 * h + 2, h)
+        for _ in range(rounds):
+            o += len(out_edges[i]) * (2 + dense(1, h + 2, m))  # relative position (2 subtracts), then the message
+            k = len(in_edges[i])
+            o += max(k - 1, 0) * m + (m if k else 0)  # sum of incoming messages, then divide by their count
+            o += mlp_ops(1, h + m, h, h) + h  # update and residual add
+        o += dense(1, h, s)
+        o += dense(1, c, h) + h  # correction and residual add
+        o += cells.get(i, 0) * (4 + mlp_ops(1, h + 4, h, 3))
+        ops[i] = o
+    if gatherer in devices:
+        ops[gatherer] += 2 * D * s + mlp_ops(1, D * (s + 1), h, D * c)  # mask the summaries, then the global model
+    return ops
+
+
+def cen_step(feat: int, d: int, layers: int, heads: int, ff: int, tokens: int, cells: int) -> int:
+    """Operations of one CEN step on the gathering device (pre-norm encoder layers, cross-attention decoder)."""
+    o = dense(tokens, feat, d)
+    for _ in range(layers):
+        o += layer_norm(tokens, d) + dense(tokens, d, 3 * d) + attention(tokens, tokens, d, heads)
+        o += dense(tokens, d, d) + tokens * d
+        o += layer_norm(tokens, d) + mlp_ops(tokens, d, ff, d) + tokens * d
+    o += cells * 2 + mlp_ops(cells, 4, d, d)  # cell position relative to the robot, then the query
+    o += dense(cells, d, d) + dense(tokens, d, 2 * d) + attention(cells, tokens, d, heads) + dense(cells, d, d)
+    o += cells * d + mlp_ops(cells, d, d, 3)
+    return o

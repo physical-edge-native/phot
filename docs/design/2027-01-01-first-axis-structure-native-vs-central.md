@@ -265,3 +265,15 @@ Pass: a directional hypothesis holds when its direction holds under "differ", an
 - **E is now counted:** the nine devices' split has E = 15 neighbour pairs (`docs/results/firstaxis-data.md`). At
   m = 32, SNM's divided traffic is 10,704 bytes per step against CEN's 7,128, so N4's prediction is fixed before
   training.
+- **The gathering device** is device 5, the nearest to the room's centre (S2 named none). It holds CEN, CLS and SNM's
+  global model.
+- **Library:** PyTorch 2.16.0, CPU build (`requirements-firstaxis.txt`), 4 threads, deterministic algorithms on.
+- **CEN-eq's size**, counted before training over the test steps (512 grid cells inside the room per step on
+  average): SNM runs 9.40 million operations per step in total. d = 20 with L = 4 gives −12 % and d = 24 with L = 4
+  gives +12 %, both outside 10 %. So CEN-eq is d = 24, L = 3, 4 heads, feed-forward 48: 9.64 million (+2.5 %).
+  CEN at the main size (d = 64, L = 4) runs 46.6 million.
+- **The output grid:** 25 × 25 cells of 0.1 m (1.2 m each way), so that a disc within 1.0 m is covered whole. Each cell
+  gives an occupancy and an offset to the disc's centre, and the same rule turns it into obstacles for SNM and CEN. An
+  SNM device decodes only the grid cells in its own region; CEN decodes the cells inside the room.
+- **Epochs:** 30 passes over the training episodes at every point of the learning curve (short runs: SNM and CEN
+  were both still improving at 15–30 passes).
