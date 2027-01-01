@@ -6,7 +6,10 @@ Date: 2027-01-01. Issue: [#119](https://github.com/physical-edge-native/phot/iss
 **Status: draft.** No experiment starts until pena-meta pull request 84 is on pena-meta's main, or until the maintainer
 says "start" in phot's session. Pull request 84 holds `decisions/2027-01-01-structure-native-model.md` and
 `decisions/2027-01-01-work-until-2027-01-04.md`. Everything below is a proposal until this record is merged. The
-level-1 choices in it are marked **(L1)** for the coordinator.
+level-1 choices in it are marked **(L1)**; the coordinator accepted them on 2027-01-01, with the six changes made in
+this version (the same map for all three, an equal-operations pair, the same failure rule, traffic in bytes, delay for a
+stated link model, neighbours recomputed in the run). Preparing the data generator and the counters is implementation
+too, and waits with the experiment.
 
 ## 1. What is compared
 
@@ -37,8 +40,10 @@ No architecture is claimed to be better. Where SNM is worse is a result with the
 - **What is estimated:** at every step, the positions of the moving discs near the robot. Each architecture outputs an
   obstacle list, and the same scoring is applied to all three. Free space near the robot is scored as a secondary measure: per-cell occupancy, on a 0.1 m grid within 1.0 m of the robot.
 - **Input:** each architecture receives exactly the same readings. For every sensor, that is the 64 zone distances of
-  the current step and of the previous K − 1 steps (K = 4, **L1**), plus each sensor's fixed pose. Nothing else: no map of the discs, and no
-  ground truth.
+  the current step and of the previous K − 1 steps (K = 4, **L1**), plus each sensor's fixed pose, plus **the same static
+  map**: for every zone, the distance the ray would read in the room without discs, cast on the static map that CLS uses
+  (Dyne's map of the room, as in S2). So all three compare the readings with the same map; SNM and CEN also learn this
+  one room from training. Nothing else: no map of the discs, and no ground truth.
 - **Training data (SNM, CEN):** simulated episodes of the discs scenario, with the same generator as the first comparison.
   - Training and validation seeds are disjoint from the test seeds: training uses episode seeds 1000–1199, validation 1200–1239 (**L1**).
   - Labels are the simulator's ground-truth disc positions and occupancy.
@@ -64,13 +69,26 @@ No architecture is claimed to be better. Where SNM is worse is a result with the
 
 Weights are shared across the nine small models (optional in the definition; chosen so that a device can be replaced,
 and so that the parameter count is comparable). If the global model's device fails, the run reports degraded
-operation: the small models go on without corrections.
+operation: the small models go on without corrections. **No take-over in any architecture** (a choice, the same for
+all three): when a device fails, no other device takes over its model, whether that device holds one of SNM's small
+models, SNM's global model, or CEN's and CLS's whole model. A variant with take-over after the same time in every
+architecture is left to its own record.
+
+**The neighbours are recomputed in the run.** When a device fails, the Voronoi split and the neighbour graph are
+recomputed from the devices that remain, the remaining small models take over the failed device's cells, and the run uses
+the new graph from the next step. This is part of the implementation and has its own test (the graph and the cells after a
+failure, against a hand-worked case). If it does not run, condition 3 is not shown, and the result is reported as that of
+a model without this condition, not as a Structure-Native Model.
 
 ### 3.2 CEN
 
 - **One transformer on one device:** the same gathering device. Each sensor gives one token: its K × 64 zone distances, embedded, plus an encoding of its pose. There are 54 tokens, with full self-attention in L layers (L = 4, d = 64, **L1**).
 - **Output:** a set of cell queries near the robot, attended to the tokens, gives occupancy. Obstacles are extracted from it by the same rule as for SNM.
 - **Traffic:** every device sends its raw readings to the gathering device each step.
+- **A second, equal-operations size (CEN-eq).** Besides the size above, CEN is also built at a size whose inference
+  operations per step in total are within 10 % of SNM's total: all nine small models counted once per device, plus the
+  global model. Its width d (and, if needed, L) is chosen by counting operations before training. CEN-eq is trained under
+  the same rules (section 3.4), so that a difference between SNM and CEN-eq is not only one of size.
 
 ### 3.3 CLS
 
@@ -85,7 +103,9 @@ operation: the small models go on without corrections.
 - **Reading points, fixed now:**
   - the **equal-data point**: 200 episodes;
   - the **equal-computation point**: the training operations at which the cheaper of the two reaches 200 episodes.
-- **Parameter counts:** reported for both. Neither is tuned to match the other.
+- **Parameter counts:** reported for all learned models, in two forms: **unique** parameters (for SNM, the shared small
+  model counted once, plus the global model) and **deployed** parameters (for SNM, the small model counted once per device,
+  plus the global model). Apart from CEN-eq's operations, no size is tuned to match another.
 
 ## 4. Measures (gal's shared definitions)
 
@@ -96,7 +116,7 @@ operation: the small models go on without corrections.
 | Free space (secondary) | Share of grid cells within 1.0 m of the robot whose occupancy is wrong |
 | Inference computation and memory per step | gal's three columns: total, central part (the gathering device), largest edge device. Operations are counted, and memory is parameters plus activations |
 | Traffic per step, two amounts | See section 5 |
-| Rounds per step | For SNM, R exchange rounds plus one summary and one correction. For CEN, one gather. For CLS, one gather. These set a lower bound on the delay of one step on a real network; no millisecond value is claimed |
+| Rounds and delay of one step | Rounds per step: for SNM, R exchange rounds plus one summary and one correction; for CEN and CLS, one gather. Beside them, the network part of the delay of one step under the stated link model of section 5, the same model for every architecture. Computation time is not included, and no measured millisecond value is claimed |
 | Message loss | Each inter-device message is lost independently with p = 30 %; the receiver keeps the last value received (as in `loss-sweep.md`) |
 | Device failure | Each device in turn fails at robot step 60 with its sensors (S2's rule); separately, the gathering device fails |
 | Training | Learning curves, and the reading points of section 3.4 |
@@ -120,6 +140,37 @@ the data differs:
 
 For CEN and CLS, the two amounts are the same by construction. For SNM, they differ. The table reports both.
 
+**Bytes and number formats (the same rules for all).**
+
+- Raw readings go in the sensor's own format: one 16-bit distance per zone. One device's six sensors give
+  6 × 64 × 2 = 768 bytes per step. Only the current step is sent; the receiver keeps the K − 1 previous steps.
+- SNM's messages, summaries and corrections go in the format SNM runs with: 32-bit floats.
+- Every message carries the same header, H = 8 bytes (**L1**, an assumption, not Dyne's measured wire format).
+- The output to the robot is the same obstacle list for all three, and is counted the same way.
+
+**What the counts predict, before training.** Let E be the number of neighbour pairs among the nine devices.
+
+- CEN and CLS, divided: 9 × (8 + 768) = 6,984 bytes per step, plus the output.
+- SNM, divided: 2 × R × E messages of 8 + 32 × 4 = 136 bytes, plus 9 summaries and 9 corrections of 8 + 16 × 4 = 72
+  bytes. That is 544 E + 1,296 bytes per step, plus the output.
+- So SNM sends less than CEN only when E ≤ 10. For nine points in general position, neighbouring Voronoi cells are the
+  edges of the Delaunay triangulation, 3 × 9 − 3 − h of them, where h is the number of devices on the convex hull (3 to 9).
+  So E is at most 15 to 21. Clipping the cells to the room can remove some of these pairs, so E may be lower; unless it
+  falls to 10 or less, SNM's divided traffic is predicted to be **higher than CEN's** (9,456–12,720 bytes per step at
+  E = 15–21). E is counted from the devices' positions when the split is built, before training.
+- With 16-bit messages, SNM would fall to 288 E + 720 bytes (5,040 bytes at E = 15). That is not the format it runs with,
+  so it is reported only as a sensitivity.
+
+**Link model for the delay of one step (stated, not measured).** One shared radio channel at 250 kbit/s (the nominal rate
+of IEEE 802.15.4 at 2.4 GHz) with 1 ms of overhead per message (**L1**). The messages of a round are sent one after
+another. A message of b bytes takes 1 ms + 8b / 250,000 s.
+
+- CEN's gather: 9 messages, about 232 ms.
+- SNM at E = 15: R = 2 exchange rounds plus the summary and correction, about 381 ms (509 ms at E = 21).
+
+Both exceed one step (67 ms) under this model, so neither would keep up with 15 Hz on such a channel. This is reported as a
+result of the link model, not hidden by choosing a faster one.
+
 ## 6. Seeds and the "differ" rule
 
 - **SNM and CEN:** 5 training seeds (initialisation and data order, **L1**). Each trained model is evaluated on the same 30 test episodes. The per-seed statistic is the measure over those 30 episodes.
@@ -136,12 +187,16 @@ Each can fail. A failed hypothesis is a result.
 - **N2 (missed share).** SNM's missed share does not differ from CEN's. This is the weak form: "no difference shown" is
   not evidence of sameness, and must not be summarised as "as accurate".
 - **N3 (largest device).** SNM's largest edge device computes less, and holds less memory, per step than CEN's
-  gathering device (strict inequality).
-- **N4 (traffic).** SNM's divided traffic is lower than CEN's divided traffic (strict inequality). SNM's gathered
-  amount is reported beside it.
-- **N5 (failure).** With the gathering device failed, CEN and CLS miss every disc-step (by construction), while SNM in
-  degraded operation has a missed share below 1.0. With one other device failed, the missed shares of all three are
-  reported. There is no prediction for these.
+  gathering device (strict inequality), at both CEN sizes. Beside it: total operations per step for every architecture,
+  and N1 and N2 are also judged against CEN-eq.
+- **N4 (traffic, where SNM is predicted to be worse).** SNM's divided traffic is higher than CEN's divided traffic
+  (strict inequality), as the counts of section 5 predict for E ≥ 11. SNM's gathered amount is reported beside it. If E
+  turns out to be 10 or less, the prediction reverses; E is fixed before training, so this is settled before any
+  learning result is seen.
+- **N5 (failure).** Under the same rule for all (no take-over, section 3.1): with the gathering device failed, SNM's
+  missed share is lower than CEN's and CLS's, and differs. This is a measurement, not a definition: it would be different
+  under a take-over rule, and that is why the rule is stated. With one other device failed, the missed shares of all three
+  are reported, with no prediction. For SNM, the failure runs use the recomputed neighbours (section 3.1).
 - **N6 (loss).** At 30 % loss, the rise in missed share is reported for all three. There is no prediction. The first
   comparison's loss results showed no difference for the set-ups with devices, so any effect may be small.
 - **Against CLS:** the learned models' missed share and error are reported against CLS under the same rule, with no
@@ -155,7 +210,9 @@ Pass: a directional hypothesis holds when its direction holds under "differ", an
   Published graph-learning results point this way, with the caveat that tuning can close the gap
   (`docs/research/2026-12-25-local-message-passing-vs-global-attention.md`).
 - **More devices compute.** All nine run a model, so the total computation may exceed CEN's.
-- **More rounds per step.** SNM needs R + 2 rounds on the network, where CEN needs one gather.
+- **More rounds per step.** SNM needs R + 2 rounds on the network, where CEN needs one gather. Under the stated link
+  model, SNM's network delay per step is predicted at 381–509 ms against CEN's 232 ms.
+- **More bytes.** At 32-bit messages, SNM is predicted to send more than CEN (N4).
 - **Training.** It is more complex, with more hyperparameters (R, m, s, c).
 
 ## 9. Implementation, CPU only
