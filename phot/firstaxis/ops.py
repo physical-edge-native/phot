@@ -99,3 +99,23 @@ def cen_step(feat: int, d: int, layers: int, heads: int, ff: int, tokens: int, c
     o += dense(cells, d, d) + dense(tokens, d, 2 * d) + attention(cells, tokens, d, heads) + dense(cells, d, d)
     o += cells * d + mlp_ops(cells, d, d, 3)
     return o
+
+
+def snm_memory(feat: int, h: int, m: int, s: int, c: int, params_small: int, params_global: int, cells: int,
+               neighbours: int, gatherer: bool, devices: int = 9) -> int:
+    """Bytes on one SNM device: its parameters (float32; the global model's too on the gatherer) plus the largest
+    activations it holds in one step (inputs of its six sensors, their encodings, its state, the messages it keeps,
+    its grid cells' decoder activations)."""
+    p = params_small + (params_global if gatherer else 0)
+    act = 6 * feat + 6 * h + 6 * h + 3 * h + 2 * neighbours * m + s + c + cells * (h + 4 + h + 3)
+    if gatherer:
+        act += devices * (s + 1) + h + devices * c
+    return 4 * (p + act)
+
+
+def cen_memory(feat: int, d: int, heads: int, ff: int, params: int, tokens: int, cells: int) -> int:
+    """Bytes on the gathering device for CEN: parameters (float32) plus the largest activations of one step (inputs,
+    one layer's q, k, v, scores and feed-forward, and the cross-attention's queries and scores)."""
+    act = tokens * feat + tokens * 3 * d + heads * tokens * tokens + tokens * ff + tokens * d
+    act += cells * 4 + cells * d * 3 + heads * cells * tokens + cells * 3
+    return 4 * (params + act)
