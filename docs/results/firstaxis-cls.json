@@ -1,0 +1,123 @@
+{
+ "fail0": {
+  "cells_wrong_share": 0.005905183778937932,
+  "max_delay": 4,
+  "missed_share": 0.0008375209380234506,
+  "near_steps": 2388,
+  "never": 1,
+  "ops_max": 2107291,
+  "ops_mean": 864761.968607595,
+  "output_bytes_mean": 35.357974683544306,
+  "p95_m": 0.26153637375230365
+ },
+ "fail1": {
+  "cells_wrong_share": 0.006003269524864209,
+  "max_delay": 4,
+  "missed_share": 0.0004187604690117253,
+  "near_steps": 2388,
+  "never": 1,
+  "ops_max": 2107291,
+  "ops_mean": 806435.9326582279,
+  "output_bytes_mean": 35.355949367088606,
+  "p95_m": 0.2686425593195828
+ },
+ "fail2": {
+  "cells_wrong_share": 0.005196435163212572,
+  "max_delay": 3,
+  "missed_share": 0.0004187604690117253,
+  "near_steps": 2388,
+  "never": 1,
+  "ops_max": 2107291,
+  "ops_mean": 821285.6083544304,
+  "output_bytes_mean": 35.49569620253165,
+  "p95_m": 0.28047006624863935
+ },
+ "fail3": {
+  "cells_wrong_share": 0.005854558877814692,
+  "max_delay": 4,
+  "missed_share": 0.0004187604690117253,
+  "near_steps": 2388,
+  "never": 1,
+  "ops_max": 2107291,
+  "ops_mean": 867425.6250632912,
+  "output_bytes_mean": 35.35189873417721,
+  "p95_m": 0.2606528444600485
+ },
+ "fail4": {
+  "cells_wrong_share": 0.005771238728049359,
+  "max_delay": 4,
+  "missed_share": 0.0004187604690117253,
+  "near_steps": 2388,
+  "never": 1,
+  "ops_max": 2107291,
+  "ops_mean": 820425.991392405,
+  "output_bytes_mean": 35.35392405063291,
+  "p95_m": 0.26450232512646943
+ },
+ "fail5": {
+  "cells_wrong_share": 0.03421188630490956,
+  "max_delay": null,
+  "missed_share": 1.0,
+  "near_steps": 2388,
+  "never": 24,
+  "ops_max": 2107291,
+  "ops_mean": 471598.693164557,
+  "output_bytes_mean": 28.716962025316455,
+  "p95_m": NaN
+ },
+ "fail6": {
+  "cells_wrong_share": 0.005850340136054422,
+  "max_delay": 3,
+  "missed_share": 0.0004187604690117253,
+  "near_steps": 2388,
+  "never": 1,
+  "ops_max": 2107291,
+  "ops_mean": 855867.3997468355,
+  "output_bytes_mean": 35.35189873417721,
+  "p95_m": 0.25501145206791526
+ },
+ "fail7": {
+  "cells_wrong_share": 0.0057849496387702365,
+  "max_delay": 3,
+  "missed_share": 0.0004187604690117253,
+  "near_steps": 2388,
+  "never": 1,
+  "ops_max": 2107291,
+  "ops_mean": 854619.3202531645,
+  "output_bytes_mean": 35.34379746835443,
+  "p95_m": 0.2734470527326747
+ },
+ "fail8": {
+  "cells_wrong_share": 0.0058218636291725995,
+  "max_delay": 3,
+  "missed_share": 0.0004187604690117253,
+  "near_steps": 2388,
+  "never": 1,
+  "ops_max": 2107291,
+  "ops_mean": 885911.2010126582,
+  "output_bytes_mean": 34.91645569620253,
+  "p95_m": 0.26544330548651235
+ },
+ "loss": {
+  "cells_wrong_share": 0.007691380349608198,
+  "max_delay": 23,
+  "missed_share": 0.0031294452347083927,
+  "near_steps": 3515,
+  "never": 1,
+  "ops_max": 2135522,
+  "ops_mean": 927111.8916455696,
+  "output_bytes_mean": 35.48759493670886,
+  "p95_m": 0.26824457335865215
+ },
+ "nominal": {
+  "cells_wrong_share": 0.005555268520910474,
+  "max_delay": 24,
+  "missed_share": 0.002844950213371266,
+  "near_steps": 3515,
+  "never": 1,
+  "ops_max": 2107291,
+  "ops_mean": 930534.7496202532,
+  "output_bytes_mean": 35.35189873417721,
+  "p95_m": 0.2630122850432015
+ }
+}
