@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # a run by hand (any branch) checks every table group on every system
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -59,6 +61,11 @@ jobs:
       - run: python scripts/check_paths.py
       - run: python scripts/check_scenarios.py
 
+  # Table groups (issue #121): main and runs by hand check every group on all three systems. A pull request checks every
+  # group on Linux and only s2 on macOS and Windows (their runners are scarce), unless it carries the full-tables label,
+  # which a pull request that changes the code or the pin the tables come from should ask for. The label is read when a
+  # run starts (a re-run keeps the labels of its first run), so add it and push, or start the workflow by hand on the
+  # branch. Adding a label does not start a run: other labels (needs-coordinator, in-progress) would then cancel runs.
   tables:
     name: tables (${{ matrix.os }})
     strategy:
@@ -68,3 +75,4 @@ jobs:
     uses: ./.github/workflows/tables.yml
     with:
       os: ${{ matrix.os }}
+      full: ${{ github.event_name != 'pull_request' || matrix.os == 'ubuntu-latest' || contains(github.event.pull_request.labels.*.name, 'full-tables') }}
