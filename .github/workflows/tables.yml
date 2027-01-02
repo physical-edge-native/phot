@@ -8,6 +8,10 @@ on:
       os:
         required: true
         type: string
+      # false: only the s2 group and no comparison (pull requests on macOS and Windows, issue #121)
+      full:
+        required: true
+        type: boolean
 
 permissions:
   contents: read
@@ -18,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [s2, s1, s3, failure, crossover, crossover-sensors]
+        group: ${{ fromJSON(inputs.full && '["s2", "s1", "s3", "failure", "crossover", "crossover-sensors"]' || '["s2"]') }}
     runs-on: ${{ inputs.os }}
     defaults:
       run:
@@ -87,6 +91,8 @@ jobs:
   comparison:
     name: comparison (${{ inputs.os }})
     needs: tables
+    # the comparison needs the s1, s2 and s3 groups
+    if: inputs.full
     runs-on: ${{ inputs.os }}
     defaults:
       run:
