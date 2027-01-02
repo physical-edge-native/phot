@@ -2988,3 +2988,4 @@
 2027-01-02T10:31:52Z cen seed 3 epoch 19/30: loss 0.0477, 1093.1 s, 502398 steps seen
 2027-01-02T10:32:58Z cen seed 3 epoch 20/30: loss 0.0471, 1159.7 s, 528840 steps seen
 2027-01-02T10:34:00Z cen seed 3 epoch 21/30: loss 0.0457, 1222.0 s, 555282 steps seen
+2027-01-02T10:35:10Z cen seed 3 epoch 22/30: loss 0.0454, 1291.5 s, 581724 steps seen
