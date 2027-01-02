@@ -1377,3 +1377,18 @@
 2027-01-02T00:30:47Z cen seed 1 epoch 20/30: loss 0.0795, 265.3 s, 132600 steps seen
 2027-01-02T00:31:01Z cen seed 1 epoch 21/30: loss 0.0796, 279.2 s, 139230 steps seen
 2027-01-02T00:31:14Z cen seed 1 epoch 22/30: loss 0.0783, 292.2 s, 145860 steps seen
+2027-01-02T00:31:27Z cen seed 1 epoch 23/30: loss 0.0737, 305.6 s, 152490 steps seen
+2027-01-02T00:31:39Z cen seed 1 epoch 24/30: loss 0.0727, 317.7 s, 159120 steps seen
+2027-01-02T00:31:52Z cen seed 1 epoch 25/30: loss 0.0708, 330.2 s, 165750 steps seen
+2027-01-02T00:32:04Z cen seed 1 epoch 26/30: loss 0.0690, 342.0 s, 172380 steps seen
+2027-01-02T00:32:16Z cen seed 1 epoch 27/30: loss 0.0686, 354.4 s, 179010 steps seen
+2027-01-02T00:32:28Z cen seed 1 epoch 28/30: loss 0.0657, 366.9 s, 185640 steps seen
+2027-01-02T00:32:40Z cen seed 1 epoch 29/30: loss 0.0631, 378.9 s, 192270 steps seen
+2027-01-02T00:32:52Z cen seed 1 epoch 30/30: loss 0.0669, 390.5 s, 198900 steps seen
+2027-01-02T00:32:56Z done cen-n050-s1-t0: val {'missed_share': 0.027127543207175673, 'p95_m': 0.2675402929544913, 'max_delay': 30, 'never': 1, 'near_steps': 4571, 'cells_wrong_share': 0.01564010199991648}, 390 s
+2027-01-02T00:33:05Z cen seed 1 epoch 1/30: loss 0.3029, 8.9 s, 6630 steps seen
+2027-01-02T00:33:15Z cen seed 1 epoch 2/30: loss 0.2670, 18.2 s, 13260 steps seen
+2027-01-02T00:33:23Z cen seed 1 epoch 3/30: loss 0.2565, 26.9 s, 19890 steps seen
+2027-01-02T00:33:32Z cen seed 1 epoch 4/30: loss 0.2484, 35.4 s, 26520 steps seen
+2027-01-02T00:33:40Z cen seed 1 epoch 5/30: loss 0.2426, 43.1 s, 33150 steps seen
+2027-01-02T00:33:47Z cen seed 1 epoch 6/30: loss 0.2378, 50.7 s, 39780 steps seen
