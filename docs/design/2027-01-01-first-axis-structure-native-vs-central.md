@@ -277,3 +277,13 @@ Pass: a directional hypothesis holds when its direction holds under "differ", an
   SNM device decodes only the grid cells in its own region; CEN decodes the cells inside the room.
 - **Epochs:** 30 passes over the training episodes at every point of the learning curve (short runs: SNM and CEN
   were both still improving at 15–30 passes).
+- **CEN with 16 zones:** the record's "2 × 2 block of zones" is read as 4 neighbouring zones in a row, because each
+  planar sensor's 64 zones are one row (`phot/firstaxis/variants.py`). The block becomes its smallest valid distance
+  (0 if none), and the static map's expected distances are reduced the same way. Written before CEN with 16 zones
+  was trained.
+- **Bytes that never leave the gathering device** (coordinator, 2027-01-02, no recount): the main figures keep
+  section 5's rule, which counts the gathering device's own raw message (CEN, CLS: 792 bytes) and its own summary and
+  correction (SNM: 176 bytes) as if sent. The results add a note under the tables with the figures without them, by
+  the same rule for every setting (CEN and CLS 6,336 instead of 7,128; gathered 6,336 plus the output). Counted before
+  the test is opened, SNM at m = 16 is the only setting whose comparison with CEN depends on this choice: 6,864
+  against 7,128 by the record's rule, 6,688 against 6,336 without (plus the same output on both sides).
