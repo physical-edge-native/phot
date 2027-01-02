@@ -1,0 +1,3 @@
+# Training dependency of the first-axis comparison (issue #119), CPU only. Install with:
+#   python -m pip install -r requirements-firstaxis.txt --index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0

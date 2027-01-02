@@ -24,5 +24,9 @@ pass conditions.
 | [crossover-tracks.md](crossover-tracks.md) | Raw-or-summary study (issue #85): obstacle tracks in the discs scenario for (a), (b) and (b′), with gal's verdicts |
 | [crossover-box.md](crossover-box.md) | Raw-or-summary study (issue #85): the moved box for (a), (b) and (b′), how fast the map follows and the bytes before and after the move |
 | [crossover-sensors.md](crossover-sensors.md) | Raw-or-summary study (issue #85): sensors per device (1, 6; 12 counted only) at 8 × 8 zones for (a), (b) and (b′) |
+| [firstaxis-data.md](firstaxis-data.md) | First axis (architecture of the model, issue #119): the episodes for training, validation and test, their checksums, and the neighbour pairs and traffic fixed before training |
+| [firstaxis-cls.md](firstaxis-cls.md) and [firstaxis-cls.json](firstaxis-cls.json) | First axis (issue #119): CLS, phot's obstacle estimator, on the same inputs as SNM and CEN: no loss, 30 % loss, each device failing |
+| [firstaxis-timing.md](firstaxis-timing.md) | First axis (issue #119): time of the short training runs on the CPU, and the estimate for the full runs |
+| [firstaxis-val-200.md](firstaxis-val-200.md) | First axis (issue #119): interim three-way table (SNM m = 32, CEN, CEN-eq, CLS) at 200 training episodes, from validation scores only; not the result (the test stays closed until all training ends) |
 | [comparison.md](comparison.md) | The first comparison, like with like: verdicts for H1–H6 under gal's rule, from per-seed statistics |
 | [2026-12-16-first-comparison-results.md](2026-12-16-first-comparison-results.md) | Results record of the first comparison (prose), with where each set-up is worse and the limits |
